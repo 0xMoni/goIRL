@@ -184,7 +184,7 @@ export default async function Dashboard({
         <div className="flex flex-col gap-12">
           {groupForAgenda(tabEvents).map((g) => (
             <section key={g.key} aria-labelledby={`agenda-${g.key}`}>
-              <div className="sticky top-14 z-10 -mx-5 mb-5 flex items-baseline gap-3 bg-[var(--background)]/85 px-5 py-2 backdrop-blur-md">
+              <div className="sticky top-14 z-10 -mx-5 mb-5 flex items-baseline gap-3 bg-[var(--background)] px-5 py-2">
                 <h2
                   id={`agenda-${g.key}`}
                   className="text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl"

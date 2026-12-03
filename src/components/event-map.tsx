@@ -37,8 +37,11 @@ const BUCKET_LABEL: Record<WhenBucket, string> = {
   later: "Later",
 };
 
-const tileUrl = (dark: boolean) =>
-  `https://basemaps.cartocdn.com/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}@2x.png`;
+// OpenFreeMap: free vector basemaps with matching light and dark styles, no API key.
+const styleUrl = (dark: boolean) =>
+  `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
+
+const OUR_LAYERS = ["clusters", "cluster-count", "points"];
 
 type Pin = { event: TechEvent; lng: number; lat: number; bucket: WhenBucket };
 
@@ -61,6 +64,7 @@ export function EventMap({ events }: { events: TechEvent[] }) {
   const listRef = useRef<HTMLOListElement>(null);
   const hoveredRef = useRef<string | null>(null);
   const meMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const styleDarkRef = useRef<boolean | null>(null);
 
   const dark = useIsDark();
   const [range, setRange] = useState<Range>("all");
@@ -141,23 +145,11 @@ export function EventMap({ events }: { events: TechEvent[] }) {
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const isDark = document.documentElement.classList.contains("dark");
+    styleDarkRef.current = isDark;
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: {
-        version: 8,
-        glyphs: "https://fonts.openmaptiles.org/{fontstack}/{range}.pbf",
-        sources: {
-          base: {
-            type: "raster",
-            tiles: [tileUrl(isDark)],
-            tileSize: 256,
-            attribution:
-              '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-          },
-        },
-        layers: [{ id: "base", type: "raster", source: "base" }],
-      },
+      style: styleUrl(isDark),
       center: [78.9629, 21.5],
       zoom: 4,
       attributionControl: { compact: true },
@@ -195,7 +187,7 @@ export function EventMap({ events }: { events: TechEvent[] }) {
         filter: ["has", "point_count"],
         layout: {
           "text-field": ["get", "point_count_abbreviated"],
-          "text-font": ["Open Sans Bold"],
+          "text-font": ["Noto Sans Bold"],
           "text-size": 13,
           "text-allow-overlap": true,
         },
@@ -215,8 +207,8 @@ export function EventMap({ events }: { events: TechEvent[] }) {
             "month", BUCKET_COLOR.month,
             BUCKET_COLOR.later,
           ],
-          "circle-radius": ["case", ["boolean", ["feature-state", "hover"], false], 11, 7],
-          "circle-stroke-width": ["case", ["boolean", ["feature-state", "hover"], false], 4, 2],
+          "circle-radius": ["case", ["any", ["boolean", ["feature-state", "hover"], false], ["boolean", ["feature-state", "selected"], false]], 11, 7],
+          "circle-stroke-width": ["case", ["any", ["boolean", ["feature-state", "hover"], false], ["boolean", ["feature-state", "selected"], false]], 4, 2],
           "circle-stroke-color": "#ffffff",
         },
       });
@@ -280,13 +272,35 @@ export function EventMap({ events }: { events: TechEvent[] }) {
     };
   }, [refreshVisible]);
 
-  // Follow the site's light / dark toggle.
+  // Follow the site's light / dark toggle, carrying our event layers across.
   useEffect(() => {
-    const src = mapRef.current?.getSource("base") as maplibregl.RasterTileSource | undefined;
-    src?.setTiles([tileUrl(dark)]);
+    const map = mapRef.current;
+    if (!map || styleDarkRef.current === null || styleDarkRef.current === dark) return;
+    styleDarkRef.current = dark;
+    map.setStyle(styleUrl(dark), {
+      transformStyle: (prev, next) =>
+        prev?.sources.events
+          ? {
+              ...next,
+              sources: { ...next.sources, events: prev.sources.events },
+              layers: [...next.layers, ...prev.layers.filter((l: { id: string }) => OUR_LAYERS.includes(l.id))],
+            }
+          : next,
+    });
   }, [dark]);
 
-  // Selecting a pin scrolls its row into view.
+  // Selecting a pin enlarges it and scrolls its row into view.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!selectedId || !map?.getSource("events")) return;
+    map.setFeatureState({ source: "events", id: selectedId }, { selected: true });
+    return () => {
+      if (map.getSource("events")) {
+        map.setFeatureState({ source: "events", id: selectedId }, { selected: false });
+      }
+    };
+  }, [selectedId]);
+
   useEffect(() => {
     if (!selectedId) return;
     listRef.current
@@ -331,9 +345,9 @@ export function EventMap({ events }: { events: TechEvent[] }) {
   }
 
   return (
-    <div className="grid h-full grid-rows-[minmax(360px,55vh)_auto] gap-4 lg:grid-cols-[380px_1fr] lg:grid-rows-1">
+    <div className="grid h-full grid-cols-1 grid-rows-[minmax(360px,55vh)_auto] gap-4 lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-1">
       {/* Map */}
-      <div className="relative overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface-raised)] lg:order-2">
+      <div className="relative min-w-0 overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface-raised)] lg:order-2">
         <div ref={containerRef} className="h-full w-full" />
 
         {/* Time range */}
@@ -389,14 +403,14 @@ export function EventMap({ events }: { events: TechEvent[] }) {
 
         {/* Selected event preview */}
         {selected && (
-          <div className="absolute inset-x-3 bottom-3 sm:left-auto sm:w-80">
+          <div className="absolute inset-x-3 bottom-3 z-10 sm:bottom-12 sm:left-auto sm:right-3 sm:w-80">
             <MapPreview pin={selected} onClose={() => setSelectedId(null)} />
           </div>
         )}
       </div>
 
       {/* List of what's on screen */}
-      <aside className="flex min-h-0 flex-col lg:order-1">
+      <aside className="flex min-h-0 min-w-0 flex-col lg:order-1">
         <div className="mb-3 flex flex-wrap gap-1.5">
           {cities.map(([city, cityPins]) => (
             <button
