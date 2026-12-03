@@ -164,14 +164,24 @@ console.log(`Found ${listing.length} hackathons globally.`);
 // For online ones the listing is enough.
 console.log("Enriching in-person hackathons with detail pages…");
 const enriched = [];
+// The listing often has no cover image; the hackathon's own page does.
+const coverFrom = (d) => d?.cover_img ?? d?.settings?.logo ?? null;
+
 for (const h of listing) {
   if (h.is_online) {
-    enriched.push(h);
+    const detail = h.cover_img ? null : await fetchHackathonDetail(h.slug);
+    enriched.push({ ...h, cover_img: h.cover_img ?? coverFrom(detail) });
     continue;
   }
   const detail = await fetchHackathonDetail(h.slug);
   if (detail) {
-    enriched.push({ ...h, city: detail.city, country: detail.country, location: detail.location });
+    enriched.push({
+      ...h,
+      city: detail.city,
+      country: detail.country,
+      location: detail.location,
+      cover_img: h.cover_img ?? coverFrom(detail),
+    });
   } else {
     // Skip if we can't resolve location — we won't know if it's in India.
     console.warn(`  ! skipped ${h.slug} (no detail)`);
