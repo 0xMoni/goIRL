@@ -6,6 +6,7 @@ import { ScrollStrip } from "@/components/scroll-strip";
 import { getUpcomingEvents, getPastEvents } from "@/lib/events";
 import { getSession } from "@/lib/auth";
 import { rankEvents, filterByUrgency } from "@/lib/ranking";
+import { groupForAgenda } from "@/lib/event-display";
 
 type Tab = "top-picks" | "my-topics" | "all";
 type SearchParams = {
@@ -176,13 +177,40 @@ export default async function Dashboard({
 
       {tabEvents.length === 0 ? (
         <EmptyState tab={tab} hasFilters={hasFiltersActive} hasFollows={hasFollows} />
+      ) : (tab === "top-picks" && !hasFiltersActive) || sp.past === "true" ? (
+        <EventGrid events={tabEvents} />
       ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {tabEvents.map((e) => (
-            <EventCard key={e.id} event={e} />
+        // Chronological lists read as an agenda: Today, Tomorrow, This weekend...
+        <div className="flex flex-col gap-12">
+          {groupForAgenda(tabEvents).map((g) => (
+            <section key={g.key} aria-labelledby={`agenda-${g.key}`}>
+              <div className="sticky top-14 z-10 -mx-5 mb-5 flex items-baseline gap-3 bg-[var(--background)]/85 px-5 py-2 backdrop-blur-md">
+                <h2
+                  id={`agenda-${g.key}`}
+                  className="text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl"
+                >
+                  {g.label}
+                </h2>
+                <span className="text-sm tabular-nums text-[var(--muted)]">
+                  {g.events.length} {g.events.length === 1 ? "event" : "events"}
+                </span>
+                <span className="h-px flex-1 self-center bg-[var(--border)]" aria-hidden />
+              </div>
+              <EventGrid events={g.events} />
+            </section>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function EventGrid({ events }: { events: Awaited<ReturnType<typeof getUpcomingEvents>> }) {
+  return (
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {events.map((e) => (
+        <EventCard key={e.id} event={e} />
+      ))}
     </div>
   );
 }

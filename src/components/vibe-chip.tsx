@@ -1,6 +1,6 @@
 import type { VibeTag } from "@/types/event";
 
-const VIBE_LABELS: Record<VibeTag, string> = {
+export const VIBE_LABELS: Record<VibeTag, string> = {
   "networking-heavy": "Networking",
   "hands-on": "Hands-on",
   chill: "Chill",

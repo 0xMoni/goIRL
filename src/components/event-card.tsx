@@ -1,269 +1,194 @@
 import Link from "next/link";
 import type { TechEvent } from "@/types/event";
-import { getRelativeTimeLabel } from "@/lib/event-utils";
-import { detectUrgency, urgencyLabel } from "@/lib/ranking";
+import { detectUrgency } from "@/lib/ranking";
+import {
+  SOURCE_LABEL,
+  dateParts,
+  isSoloFriendly,
+  spanDays,
+  whenBucket,
+  whenLabel,
+} from "@/lib/event-display";
+import { VIBE_LABELS } from "@/components/vibe-chip";
 
-function generateFallbackCover(event: TechEvent): string {
-  // Generate gradient background based on event topic
-  const gradients = [
-    "linear-gradient(135deg, #667eea 0%, #764ba2 100%)", // purple
-    "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)", // pink
-    "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)", // cyan
-    "linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)", // green
-    "linear-gradient(135deg, #fa709a 0%, #fee140 100%)", // orange
-    "linear-gradient(135deg, #30cfd0 0%, #330867 100%)", // teal-purple
-    "linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)", // pastel
-    "linear-gradient(135deg, #ff9a56 0%, #ff6a88 100%)", // coral
-  ];
+// Gradient pairs for events without a cover. Picked per event id so the
+// same event always gets the same poster.
+const POSTER_GRADIENTS = [
+  ["#7c3aed", "#db2777"],
+  ["#2563eb", "#7c3aed"],
+  ["#db2777", "#f97316"],
+  ["#0891b2", "#2563eb"],
+  ["#059669", "#0891b2"],
+  ["#9333ea", "#4f46e5"],
+  ["#e11d48", "#9333ea"],
+  ["#ea580c", "#db2777"],
+];
 
-  let hash = 0;
-  for (let i = 0; i < event.id.length; i++) {
-    hash = ((hash << 5) - hash + event.id.charCodeAt(i)) | 0;
-  }
-
-  return gradients[Math.abs(hash) % gradients.length];
+function hashOf(s: string) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
 }
 
+/** Colour of the "when" line: hotter the sooner it is. */
+const WHEN_TONE = {
+  now: "text-rose-600 dark:text-rose-400",
+  week: "text-fuchsia-700 dark:text-fuchsia-300",
+  month: "text-purple-700 dark:text-purple-300",
+  later: "text-[var(--muted)]",
+} as const;
+
 export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgency?: boolean }) {
-  const location = event.isVirtual ? "Online" : (event.city ?? "TBA");
-  const urgency = detectUrgency(event);
-  const urgText = urgencyLabel(urgency);
+  const { weekday, day, month } = dateParts(event);
+  const when = whenLabel(event);
+  const bucket = whenBucket(event);
+  const urgency = hideUrgency ? null : detectUrgency(event);
+  const days = spanDays(event);
+  const solo = isSoloFriendly(event);
   const isFeatured = !!event.isFeatured;
-
-  // Use real cover image or generate gradient fallback
-  const hasRealCover = !!event.coverImage;
-  const fallbackGradient = !hasRealCover ? generateFallbackCover(event) : null;
-
-  const time = new Date(event.startsAt).toLocaleTimeString("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: event.timezone ?? "Asia/Kolkata",
-  });
-
-  const month = new Date(event.startsAt).toLocaleDateString("en-IN", {
-    month: "short",
-    timeZone: event.timezone ?? "Asia/Kolkata",
-  }).toUpperCase();
-  const day = new Date(event.startsAt).toLocaleDateString("en-IN", {
-    day: "numeric",
-    timeZone: event.timezone ?? "Asia/Kolkata",
-  });
-
-  const palette = [
-    "bg-violet-100 dark:bg-violet-500/20 text-violet-600 dark:text-violet-400",
-    "bg-sky-100 dark:bg-sky-500/20 text-sky-600 dark:text-sky-400",
-    "bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400",
-    "bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400",
-    "bg-orange-100 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400",
-    "bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400",
-    "bg-fuchsia-100 dark:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-400",
-    "bg-cyan-100 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400",
-  ];
-  let hash = 0;
-  for (let i = 0; i < event.id.length; i++) hash = ((hash << 5) - hash + event.id.charCodeAt(i)) | 0;
-  const defaultColor = palette[Math.abs(hash) % palette.length];
-
-  const dateBlockClass =
-    urgency === "happening-today"
-      ? "bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400"
-      : urgency === "closing-soon"
-        ? "bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400"
-        : urgency === "this-weekend"
-          ? "bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400"
-          : isFeatured
-            ? "bg-purple-100 dark:bg-gradient-to-b dark:from-purple-500/25 dark:via-fuchsia-500/20 dark:to-pink-500/25 text-purple-600 dark:text-purple-300"
-            : defaultColor;
+  const location = event.isVirtual ? "Online" : (event.city ?? "Venue TBA");
+  const price = event.isFree || !event.price ? "Free" : `₹${event.price.toLocaleString("en-IN")}`;
+  const vibes = (event.vibeTags ?? []).filter((v) => VIBE_LABELS[v]).slice(0, 2);
+  const [g1, g2] = POSTER_GRADIENTS[hashOf(event.id) % POSTER_GRADIENTS.length];
 
   return (
     <Link
       href={`/events/${event.id}`}
-      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 ${
-        isFeatured
-          ? "bg-[var(--surface-raised)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-purple-500/15 hover:shadow-[0_2px_8px_rgba(168,85,247,0.1)] hover:ring-purple-500/25"
-          : "bg-[var(--surface-raised)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06] hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)] hover:ring-black/[0.1] dark:ring-white/[0.06] dark:hover:ring-white/[0.1]"
+      className={`group relative flex h-full flex-col rounded-[20px] bg-[var(--surface-raised)] shadow-[var(--shadow-sm)] ring-1 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
+        isFeatured ? "ring-purple-500/30" : "ring-[var(--border)]"
       }`}
     >
-      {/* Cover image or date block */}
-      {hasRealCover ? (
-        <div className="relative h-32 w-full overflow-hidden">
-          <img
-            src={event.coverImage}
-            alt=""
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            loading="lazy"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-          {/* Date badge overlaid on cover */}
-          <div className={`absolute bottom-2 left-2 flex flex-col items-center rounded-lg px-2 py-1 text-center shadow-sm ${dateBlockClass}`}>
-            <span className="text-[8px] font-bold uppercase tracking-wider opacity-75">{month}</span>
-            <span className="text-lg font-extrabold leading-none">{day}</span>
-          </div>
-          {/* Urgency / featured badges on cover */}
-          <div className="absolute right-2 top-2 flex items-center gap-1.5">
-            {urgText && !hideUrgency && (
-              <span suppressHydrationWarning className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider backdrop-blur-sm ${
-                urgency === "happening-today" ? "bg-red-500/90 text-white"
-                  : urgency === "closing-soon" ? "bg-amber-500/90 text-white"
-                  : "bg-blue-500/90 text-white"
-              }`}>
-                {urgText}
-              </span>
-            )}
-            {isFeatured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white shadow-sm backdrop-blur-sm">
-                <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-                Pick
-              </span>
-            )}
-          </div>
-        </div>
-      ) : fallbackGradient ? (
-        <div className="relative h-32 w-full overflow-hidden">
+      {/* Poster: the whole image, never cropped. Square Lu.ma posters sit on a
+          blurred copy of themselves instead of being sliced into a strip. */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-t-[20px]">
+        {event.coverImage ? (
+          <>
+            <img
+              src={event.coverImage}
+              alt=""
+              aria-hidden
+              loading="lazy"
+              className="absolute inset-0 h-full w-full scale-125 object-cover opacity-80 blur-2xl saturate-150"
+            />
+            <img
+              src={event.coverImage}
+              alt=""
+              loading="lazy"
+              className="relative h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          </>
+        ) : (
           <div
-            className="h-full w-full transition-transform duration-300 group-hover:scale-105"
-            style={{ background: fallbackGradient }}
-            aria-hidden
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-          {/* Date badge overlaid on gradient */}
-          <div className="absolute bottom-2 left-2 flex flex-col items-center rounded-lg bg-white/90 dark:bg-black/50 px-2 py-1 text-center shadow-sm backdrop-blur-sm">
-            <span className="text-[8px] font-bold uppercase tracking-wider opacity-75">{month}</span>
-            <span className="text-lg font-extrabold leading-none">{day}</span>
-          </div>
-          {/* Urgency / featured badges on gradient */}
-          <div className="absolute right-2 top-2 flex items-center gap-1.5">
-            {urgText && !hideUrgency && (
-              <span suppressHydrationWarning className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider backdrop-blur-sm ${
-                urgency === "happening-today" ? "bg-red-500/90 text-white"
-                  : urgency === "closing-soon" ? "bg-amber-500/90 text-white"
-                  : "bg-blue-500/90 text-white"
-              }`}>
-                {urgText}
-              </span>
-            )}
-            {isFeatured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white shadow-sm backdrop-blur-sm">
-                <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-                Pick
-              </span>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="flex">
-          {/* Date block — only for events without cover */}
-          <div className={`relative flex w-20 shrink-0 flex-col items-center justify-center py-5 ${dateBlockClass}`}>
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/15 to-transparent dark:from-white/5" aria-hidden />
-            <span className="relative text-[10px] font-bold uppercase tracking-[0.15em] opacity-75">{month}</span>
-            <span className="relative text-[28px] font-extrabold leading-none tracking-tight">{day}</span>
-          </div>
-          {/* Inline meta for no-cover cards */}
-          <div className="flex flex-1 flex-col gap-2 p-4">
-            <div className="flex items-center gap-2">
-              {urgText && !hideUrgency && (
-                <span suppressHydrationWarning className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${
-                  urgency === "happening-today" ? "text-red-500 dark:text-red-400"
-                    : urgency === "closing-soon" ? "text-amber-500 dark:text-amber-400"
-                    : "text-blue-500 dark:text-blue-400"
-                }`}>
-                  {urgency === "happening-today" && (
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-60" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-current" />
-                    </span>
-                  )}
-                  {urgText}
-                </span>
-              )}
-              {event.isFree ? (
-                <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
-                  Free
-                </span>
-              ) : event.price != null && event.price > 0 ? (
-                <span className="rounded-md bg-black/[0.04] px-1.5 py-0.5 text-[10px] font-bold text-[var(--foreground)]/60 dark:bg-white/[0.08] dark:text-white/60">
-                  ₹{event.price.toLocaleString("en-IN")}
-                </span>
-              ) : null}
-              {isFeatured && (
-                <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white shadow-sm">
-                  <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                  </svg>
-                  Pick
-                </span>
-              )}
-            </div>
-            <h3 className="line-clamp-2 text-[15px] font-bold leading-snug tracking-tight text-[var(--foreground)] transition-colors duration-200 group-hover:text-purple-700 dark:group-hover:text-purple-300">
+            className="flex h-full w-full items-end p-4"
+            style={{ background: `linear-gradient(140deg, ${g1}, ${g2})` }}
+          >
+            <span className="line-clamp-3 text-[26px] font-black leading-[0.95] tracking-[-0.03em] text-white/95 [text-wrap:balance]">
               {event.title}
-            </h3>
-            <p className="line-clamp-1 text-[12px] text-[var(--muted)]">
-              {event.whyAttend ?? event.organizer}
-            </p>
-            <div className="mt-auto flex items-center justify-between gap-3 pt-1">
-              <div className="flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
-                <svg className="h-3 w-3 shrink-0 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                  <circle cx="12" cy="10" r="3" />
-                </svg>
-                <span className="font-semibold text-[var(--foreground)]/60 dark:text-white/50">{location}</span>
-                <span className="opacity-20">·</span>
-                <span suppressHydrationWarning>{time}</span>
-              </div>
-              {event.interestedCount != null && event.interestedCount > 30 && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--muted)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
-                  {event.interestedCount}
-                </span>
-              )}
-            </div>
+            </span>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Bottom section for cover-image and gradient cards */}
-      {(hasRealCover || fallbackGradient) && (
-        <div className="flex flex-1 flex-col gap-1.5 p-4">
-          <div className="flex items-center gap-2">
-            {event.isFree ? (
-              <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
-                Free
+        {/* Only the most important signal goes on the poster. */}
+        <div className="absolute left-3 top-3 flex gap-1.5">
+          {urgency === "happening-today" && (
+            <Badge className="bg-rose-600 text-white">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-70 motion-reduce:animate-none" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
               </span>
-            ) : event.price != null && event.price > 0 ? (
-              <span className="rounded-md bg-black/[0.04] px-1.5 py-0.5 text-[10px] font-bold text-[var(--foreground)]/60 dark:bg-white/[0.08] dark:text-white/60">
-                ₹{event.price.toLocaleString("en-IN")}
-              </span>
-            ) : null}
-          </div>
-          <h3 className="line-clamp-2 text-[15px] font-bold leading-snug tracking-tight text-[var(--foreground)] transition-colors duration-200 group-hover:text-purple-700 dark:group-hover:text-purple-300">
+              {when === "Live now" ? "Live now" : "Today"}
+            </Badge>
+          )}
+          {urgency === "closing-soon" && (
+            <Badge className="bg-amber-400 text-amber-950">Registration closing</Badge>
+          )}
+          {isFeatured && (
+            <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white">Staff pick</Badge>
+          )}
+        </div>
+      </div>
+
+      {/* Perforation: notches punched out of both edges plus a dashed tear line. */}
+      <div className="relative h-0" aria-hidden>
+        <span className="absolute -left-[9px] -top-[9px] h-[18px] w-[18px] rounded-full bg-[var(--background)] shadow-[inset_-1px_0_0_var(--border)]" />
+        <span className="absolute -right-[9px] -top-[9px] h-[18px] w-[18px] rounded-full bg-[var(--background)] shadow-[inset_1px_0_0_var(--border)]" />
+        <span className="absolute inset-x-4 top-0 border-t-2 border-dashed border-[var(--border-strong)]" />
+      </div>
+
+      {/* Stub */}
+      <div className="flex flex-1 gap-4 p-4 pt-5">
+        <div className="flex w-12 shrink-0 flex-col items-center text-center leading-none" suppressHydrationWarning>
+          <span className="text-[11px] font-medium text-[var(--muted)]">{weekday}</span>
+          <span className="mt-1 text-[32px] font-black tabular-nums tracking-[-0.04em] text-[var(--foreground)]">
+            {day}
+          </span>
+          <span className="mt-1 text-[11px] font-semibold text-[var(--foreground)]/70">{month}</span>
+          {days > 1 && (
+            <span className="mt-2 rounded-full bg-[var(--foreground)]/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--foreground)]/70">
+              {days} days
+            </span>
+          )}
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p suppressHydrationWarning className={`text-[12px] font-semibold ${WHEN_TONE[bucket]}`}>
+            {when}
+          </p>
+          <h3 className="mt-0.5 line-clamp-2 text-[15px] font-bold leading-snug tracking-tight text-[var(--foreground)] [text-wrap:balance]">
             {event.title}
           </h3>
-          <p className="line-clamp-1 text-[12px] text-[var(--muted)]">
-            {event.whyAttend ?? event.organizer}
+          <p className="mt-1 truncate text-[12px] text-[var(--muted)]">
+            <span className="font-medium text-[var(--foreground)]/75">{location}</span>
+            <span className="mx-1.5 opacity-40">/</span>
+            {event.organizer || SOURCE_LABEL[event.source]}
           </p>
-          <div className="mt-auto flex items-center justify-between gap-3 pt-1">
-            <div className="flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
-              <svg className="h-3 w-3 shrink-0 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                <circle cx="12" cy="10" r="3" />
-              </svg>
-              <span className="font-semibold text-[var(--foreground)]/60 dark:text-white/50">{location}</span>
-              <span className="opacity-20">·</span>
-              <span suppressHydrationWarning>{time}</span>
-            </div>
-            {event.interestedCount != null && event.interestedCount > 30 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--muted)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
-                {event.interestedCount}
+
+          <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                price === "Free"
+                  ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                  : "bg-[var(--foreground)]/[0.06] text-[var(--foreground)]/75"
+              }`}
+            >
+              {price}
+            </span>
+            {solo && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/12 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                <SoloIcon />
+                Fine to go solo
               </span>
             )}
+            {vibes.map((v) => (
+              <span
+                key={v}
+                className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] font-medium text-[var(--foreground)]/65"
+              >
+                {VIBE_LABELS[v]}
+              </span>
+            ))}
           </div>
         </div>
-      )}
+      </div>
     </Link>
+  );
+}
+
+function Badge({ children, className }: { children: React.ReactNode; className: string }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function SoloIcon() {
+  return (
+    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="7" r="4" />
+      <path d="M5.5 21a6.5 6.5 0 0 1 13 0" />
+    </svg>
   );
 }
