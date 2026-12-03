@@ -1,5 +1,5 @@
 /// Service Worker for goIRL PWA
-const CACHE_NAME = "goirl-v2";
+const CACHE_NAME = "goirl-v3";
 const OFFLINE_URL = "/offline.html";
 
 // Files to cache on install (app shell)
@@ -49,12 +49,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // API calls (supabase, etc.): network-only
-  if (
-    request.url.includes("/api/") ||
-    request.url.includes("supabase")
-  ) {
-    event.respondWith(fetch(request));
+  const url = new URL(request.url);
+
+  // Only cache same-origin static assets. Everything else - Next.js RSC
+  // payloads from in-app navigation, API calls, Supabase - goes straight to
+  // the network so newly ingested events show up without a hard reload.
+  const isStaticAsset =
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith("/_next/static/") ||
+      url.pathname.startsWith("/icons/") ||
+      /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$/.test(url.pathname));
+  if (!isStaticAsset || request.headers.has("RSC") || url.searchParams.has("_rsc")) {
     return;
   }
 

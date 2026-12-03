@@ -33,34 +33,59 @@ if (!url || !serviceKey) {
   process.exit(1);
 }
 
-const season = process.argv[2] ?? new Date().getFullYear();
-const seasonUrl = `https://www.mlh.com/seasons/${season}/events`;
+// MLH seasons run roughly Aug -> Jul, so season N covers late N-1 and most of N.
+// Pull the current and next season unless one is passed explicitly.
+const thisYear = new Date().getFullYear();
+const seasons = process.argv[2] ? [process.argv[2]] : [thisYear, thisYear + 1];
 
-console.log(`Fetching ${seasonUrl}`);
-const res = await fetch(seasonUrl, {
-  redirect: "follow",
-  headers: { "user-agent": "goirl-ingest/1.0 (+https://goirl.in)" },
-});
-if (!res.ok) {
-  console.error(`MLH fetch failed: ${res.status}`);
+function extractInertiaPage(html) {
+  // Inertia v2: <script data-page="app" type="application/json">{...}</script>
+  const script = html.match(/<script[^>]*\bdata-page\b[^>]*>([\s\S]*?)<\/script>/);
+  if (script) return JSON.parse(script[1]);
+  // Inertia v1: <div id="app" data-page="{html-escaped json}">
+  const attr = html.match(/<div id="app" data-page="([^"]+)"/);
+  if (attr) {
+    return JSON.parse(
+      attr[1]
+        .replace(/&quot;/g, '"')
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&#039;/g, "'")
+        .replace(/&amp;/g, "&"),
+    );
+  }
+  return null;
+}
+
+const upcomingById = new Map();
+let parsedAny = false;
+for (const season of seasons) {
+  const seasonUrl = `https://www.mlh.com/seasons/${season}/events`;
+  console.log(`Fetching ${seasonUrl}`);
+  const res = await fetch(seasonUrl, {
+    redirect: "follow",
+    headers: { "user-agent": "goirl-ingest/1.0 (+https://goirl.in)" },
+  });
+  if (!res.ok) {
+    console.warn(`  MLH fetch failed: ${res.status}`);
+    continue;
+  }
+  const page = extractInertiaPage(await res.text());
+  if (!page) {
+    console.warn("  Could not find Inertia page data on MLH page");
+    continue;
+  }
+  parsedAny = true;
+  for (const e of page?.props?.upcomingEvents ?? []) {
+    upcomingById.set(e.id, { ...e, season });
+  }
+}
+if (!parsedAny) {
+  console.error("Could not read any MLH season page");
   process.exit(1);
 }
-const html = await res.text();
 
-const match = html.match(/<div id="app" data-page="([^"]+)"/);
-if (!match) {
-  console.error("Could not find Inertia data-page on MLH page");
-  process.exit(1);
-}
-const decoded = match[1]
-  .replace(/&quot;/g, '"')
-  .replace(/&amp;/g, "&")
-  .replace(/&lt;/g, "<")
-  .replace(/&gt;/g, ">")
-  .replace(/&#039;/g, "'");
-const page = JSON.parse(decoded);
-
-const upcoming = page?.props?.upcomingEvents ?? [];
+const upcoming = [...upcomingById.values()];
 console.log(`Found ${upcoming.length} upcoming MLH events globally`);
 
 const indiaEvents = upcoming.filter(
@@ -78,7 +103,7 @@ function mapRow(e) {
   return {
     id: `mlh-${e.slug}`,
     title: e.name.trim(),
-    description: `${e.name.trim()} is a hackathon in the MLH ${season} season${
+    description: `${e.name.trim()} is a hackathon in the MLH ${e.season} season${
       e.venueAddress?.city ? `, hosted in ${e.venueAddress.city}` : ""
     }. ${e.dateRange ? `Runs ${e.dateRange}.` : ""} Register and see full details on the organizer's site.`.trim(),
     starts_at: e.startsAt,
