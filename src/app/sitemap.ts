@@ -3,6 +3,9 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 const BASE_URL = "https://goirl-tau.vercel.app";
 
+// Rebuild hourly so new events get listed (it was frozen at build time).
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: BASE_URL, changeFrequency: "daily", priority: 1 },

@@ -4,6 +4,8 @@ import { signOutAction } from "@/lib/auth-actions";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MobileNav } from "@/components/mobile-nav";
 import { ShareButton } from "@/components/share-button";
+import { NavLink } from "@/components/nav-link";
+import { SubmitButton } from "@/components/submit-button";
 
 export async function SiteHeader() {
   const session = await getSession();
@@ -27,26 +29,11 @@ export async function SiteHeader() {
         </Link>
 
         <nav className="flex items-center gap-1 text-sm">
-          <Link
-            href="/dashboard"
-            className="hidden rounded-full px-3 py-1.5 text-[var(--foreground)]/70 transition-colors hover:bg-[var(--border)] hover:text-[var(--foreground)] sm:inline-flex"
-          >
-            Browse
-          </Link>
+          <NavLink href="/dashboard">Browse</NavLink>
 
-          <Link
-            href="/map"
-            className="hidden rounded-full px-3 py-1.5 text-[var(--foreground)]/70 transition-colors hover:bg-[var(--border)] hover:text-[var(--foreground)] sm:inline-flex"
-          >
-            Map
-          </Link>
+          <NavLink href="/map">Map</NavLink>
 
-          <Link
-            href="/submit"
-            className="hidden rounded-full px-3 py-1.5 text-[var(--foreground)]/70 transition-colors hover:bg-[var(--border)] hover:text-[var(--foreground)] sm:inline-flex"
-          >
-            Submit
-          </Link>
+          <NavLink href="/submit">Submit</NavLink>
 
           {session?.isAdmin && (
             <Link
@@ -92,12 +79,12 @@ export async function SiteHeader() {
                 </span>
               </Link>
               <form action={signOutAction}>
-                <button
-                  type="submit"
+                <SubmitButton
+                  pendingLabel="Signing out…"
                   className="rounded-full px-3 py-1.5 text-xs text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
                 >
                   Sign out
-                </button>
+                </SubmitButton>
               </form>
             </div>
           ) : (

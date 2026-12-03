@@ -129,16 +129,41 @@ const CITY_ALIASES = {
   chennai: "Chennai",
 };
 
-function normalizeCity(city, fallback) {
+// Metro centres for the city pages we pull from.
+const METRO_CENTRES = {
+  Bengaluru: [12.9716, 77.5946],
+  Mumbai: [19.076, 72.8777],
+  Delhi: [28.6139, 77.209],
+  Hyderabad: [17.385, 78.4867],
+  Pune: [18.5204, 73.8567],
+  Chennai: [13.0827, 80.2707],
+};
+
+function kmBetween([lat1, lng1], [lat2, lng2]) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const a =
+    Math.sin(rad(lat2 - lat1) / 2) ** 2 +
+    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+// Lu.ma's geo city is sometimes a neighbourhood ("Konappana Agrahara") or a
+// truncated fragment ("W"). If it isn't a city we know, use the metro whose
+// page listed the event, as long as the venue is actually in that metro.
+function normalizeCity(city, fallback, coords) {
   const key = (city ?? "").trim().toLowerCase();
   if (key && CITY_ALIASES[key]) return CITY_ALIASES[key];
-  return city ?? fallback;
+  const centre = METRO_CENTRES[fallback];
+  if (centre && (!coords || kmBetween(centre, coords) <= 80)) return fallback;
+  return key.length >= 3 ? city.trim() : fallback;
 }
 
 function mapRow(raw, fallbackCity) {
   const e = raw.event;
   const geo = e.geo_address_info ?? {};
-  const city = normalizeCity(geo.city, fallbackCity);
+  const coords =
+    e.coordinate?.latitude != null ? [e.coordinate.latitude, e.coordinate.longitude] : null;
+  const city = normalizeCity(geo.city, fallbackCity, coords);
   const isVirtual = e.location_type !== "offline";
   const host = (raw.hosts ?? [])[0];
   const organizer =

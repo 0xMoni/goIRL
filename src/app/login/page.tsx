@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signInAction } from "@/lib/auth-actions";
 import { getSession } from "@/lib/auth";
+import { SubmitButton } from "@/components/submit-button";
+import { safeNext } from "@/lib/safe-next";
 
 type SearchParams = {
   mode?: "signup" | "login";
@@ -22,7 +24,7 @@ export default async function LoginPage({
 }) {
   const sp = await searchParams;
   const session = await getSession();
-  if (session) redirect(sp.next ?? "/dashboard");
+  if (session) redirect(safeNext(sp.next));
 
   const isSignup = sp.mode === "signup";
 
@@ -76,7 +78,7 @@ export default async function LoginPage({
         )}
 
         <form action={signInAction} className="space-y-4">
-          <input type="hidden" name="next" value={sp.next ?? "/dashboard"} />
+          <input type="hidden" name="next" value={safeNext(sp.next)} />
 
           {isSignup && (
             <div>
@@ -115,12 +117,12 @@ export default async function LoginPage({
             />
           </div>
 
-          <button
-            type="submit"
+          <SubmitButton
+            pendingLabel="Sending link…"
             className="w-full rounded-xl bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-black/85 dark:bg-white dark:text-black dark:hover:bg-white/90"
           >
-            {isSignup ? "Send magic link" : "Send magic link"}
-          </button>
+            Send magic link
+          </SubmitButton>
         </form>
 
         <p className="mt-6 text-center text-xs text-black/50 dark:text-white/50">
@@ -136,7 +138,7 @@ export default async function LoginPage({
             </>
           ) : (
             <>
-              Don't have one yet?{" "}
+              Don&apos;t have one yet?{" "}
               <Link
                 href={`/login?mode=signup${sp.next ? `&next=${encodeURIComponent(sp.next)}` : ""}`}
                 className="font-medium text-black hover:underline dark:text-white"

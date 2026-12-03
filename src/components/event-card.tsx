@@ -48,48 +48,52 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
   const isFeatured = !!event.isFeatured;
   const location = event.isVirtual ? "Online" : (event.city ?? "Venue TBA");
   const price = event.isFree || !event.price ? "Free" : `₹${event.price.toLocaleString("en-IN")}`;
-  const vibes = (event.vibeTags ?? []).filter((v) => VIBE_LABELS[v]).slice(0, 2);
-  const [g1, g2] = POSTER_GRADIENTS[hashOf(event.id) % POSTER_GRADIENTS.length];
+  const vibe = (event.vibeTags ?? []).find((v) => VIBE_LABELS[v]);
+  const hash = hashOf(event.id);
+  const [g1, g2] = POSTER_GRADIENTS[hash % POSTER_GRADIENTS.length];
+  // A tiny, per-card tilt so a grid of stickers feels hand-placed, not stamped.
+  const tilt = [-4, -2.5, -3.5, -1.5][hash % 4];
 
   return (
     <Link
       href={`/events/${event.id}`}
-      className={`group relative flex h-full flex-col rounded-[20px] bg-[var(--surface-raised)] shadow-[var(--shadow-sm)] ring-1 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
-        isFeatured ? "ring-purple-500/30" : "ring-[var(--border)]"
+      aria-label={`${event.title}, ${when}, ${location}`}
+      className={`group relative flex h-full flex-col rounded-[22px] bg-[var(--card)] p-2 shadow-[var(--card-shadow)] ring-1 transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+        isFeatured ? "ring-purple-500/40" : "ring-[var(--card-ring)]"
       }`}
     >
-      {/* Poster: the whole image, never cropped. Square Lu.ma posters sit on a
-          blurred copy of themselves instead of being sliced into a strip. */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-t-[20px]">
+      {/* Poster, mounted on the card with a small mat around it. */}
+      <div className="relative aspect-square w-full overflow-hidden rounded-[16px] bg-[var(--foreground)]/[0.04]">
         {event.coverImage ? (
           <>
+            {/* Wide banners get a blurred copy of themselves behind them
+                instead of empty bars; square posters simply fill. */}
             <img
               src={event.coverImage}
               alt=""
               aria-hidden
               loading="lazy"
-              className="absolute inset-0 h-full w-full scale-125 object-cover opacity-80 blur-2xl saturate-150"
+              className="absolute inset-0 h-full w-full scale-125 object-cover opacity-90 blur-2xl saturate-150"
             />
             <img
               src={event.coverImage}
               alt=""
               loading="lazy"
-              className="relative h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+              className="relative h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
             />
           </>
         ) : (
           <div
-            className="flex h-full w-full items-end p-4"
-            style={{ background: `linear-gradient(140deg, ${g1}, ${g2})` }}
+            className="flex h-full w-full items-end p-4 pb-10"
+            style={{ background: `linear-gradient(150deg, ${g1}, ${g2})` }}
           >
-            <span className="line-clamp-3 text-[26px] font-black leading-[0.95] tracking-[-0.03em] text-white/95 [text-wrap:balance]">
+            <span className="line-clamp-4 text-[26px] font-black leading-[0.95] tracking-[-0.03em] text-white [text-wrap:balance]">
               {event.title}
             </span>
           </div>
         )}
 
-        {/* Only the most important signal goes on the poster. */}
-        <div className="absolute left-3 top-3 flex gap-1.5">
+        <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
           {urgency === "happening-today" && (
             <Badge className="bg-rose-600 text-white">
               <span className="relative flex h-1.5 w-1.5">
@@ -100,7 +104,7 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
             </Badge>
           )}
           {urgency === "closing-soon" && (
-            <Badge className="bg-amber-400 text-amber-950">Registration closing</Badge>
+            <Badge className="bg-amber-300 text-amber-950">Registration closing</Badge>
           )}
           {isFeatured && (
             <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white">Staff pick</Badge>
@@ -108,69 +112,69 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
         </div>
       </div>
 
-      {/* Perforation: notches punched out of both edges plus a dashed tear line. */}
-      <div className="relative h-0" aria-hidden>
-        <span className="absolute -left-[9px] -top-[9px] h-[18px] w-[18px] rounded-full bg-[var(--background)] shadow-[inset_-1px_0_0_var(--border)]" />
-        <span className="absolute -right-[9px] -top-[9px] h-[18px] w-[18px] rounded-full bg-[var(--background)] shadow-[inset_1px_0_0_var(--border)]" />
-        <span className="absolute inset-x-4 top-0 border-t-2 border-dashed border-[var(--border-strong)]" />
-      </div>
-
-      {/* Stub */}
-      <div className="flex flex-1 gap-4 p-4 pt-5">
-        <div className="flex w-12 shrink-0 flex-col items-center text-center leading-none" suppressHydrationWarning>
-          <span className="text-[11px] font-medium text-[var(--muted)]">{weekday}</span>
-          <span className="mt-1 text-[32px] font-black tabular-nums tracking-[-0.04em] text-[var(--foreground)]">
-            {day}
-          </span>
-          <span className="mt-1 text-[11px] font-semibold text-[var(--foreground)]/70">{month}</span>
-          {days > 1 && (
-            <span className="mt-2 rounded-full bg-[var(--foreground)]/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--foreground)]/70">
-              {days} days
-            </span>
-          )}
+      {/* Date sticker, stuck over the poster's bottom edge. */}
+      <div className="relative flex flex-1 flex-col">
+        <div
+          suppressHydrationWarning
+          className="absolute -top-9 left-3 flex w-[58px] flex-col items-center rounded-[14px] bg-white px-1 pb-1.5 pt-1 text-center leading-none text-neutral-950 shadow-[0_6px_16px_-4px_rgba(0,0,0,0.35),0_1px_2px_rgba(0,0,0,0.2)] ring-1 ring-black/5 transition-transform duration-200 group-hover:rotate-0 motion-reduce:transition-none"
+          style={{ transform: `rotate(${tilt}deg)` }}
+        >
+          <span className="text-[10px] font-semibold text-neutral-500">{weekday}</span>
+          <span className="mt-0.5 text-[26px] font-black tabular-nums tracking-[-0.04em]">{day}</span>
+          <span className="text-[11px] font-bold text-fuchsia-700">{month}</span>
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <p suppressHydrationWarning className={`text-[12px] font-semibold ${WHEN_TONE[bucket]}`}>
+        <div className="flex flex-1 flex-col px-2.5 pb-2 pt-3">
+          <p
+            suppressHydrationWarning
+            className={`ml-[66px] min-h-[24px] text-[12.5px] font-semibold leading-tight ${WHEN_TONE[bucket]}`}
+          >
             {when}
+            {days > 1 && <span className="font-medium text-[var(--muted)]"> for {days} days</span>}
           </p>
-          <h3 className="mt-0.5 line-clamp-2 text-[15px] font-bold leading-snug tracking-tight text-[var(--foreground)] [text-wrap:balance]">
+          <h3 className="mt-2.5 line-clamp-2 text-[15.5px] font-bold leading-snug tracking-tight text-[var(--foreground)] [text-wrap:balance]">
             {event.title}
           </h3>
-          <p className="mt-1 truncate text-[12px] text-[var(--muted)]">
+          <p className="mt-1 truncate text-[12.5px] text-[var(--muted)]">
             <span className="font-medium text-[var(--foreground)]/75">{location}</span>
             <span className="mx-1.5 opacity-40">/</span>
             {event.organizer || SOURCE_LABEL[event.source]}
           </p>
 
-          <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
-            <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+          <div className="mt-auto flex items-center gap-1.5 overflow-hidden pt-3">
+            <Chip
+              className={
                 price === "Free"
                   ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
                   : "bg-[var(--foreground)]/[0.06] text-[var(--foreground)]/75"
-              }`}
+              }
             >
               {price}
-            </span>
-            {solo && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/12 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+            </Chip>
+            {solo ? (
+              <Chip className="bg-sky-500/12 text-sky-700 dark:text-sky-300">
                 <SoloIcon />
                 Fine to go solo
-              </span>
-            )}
-            {vibes.map((v) => (
-              <span
-                key={v}
-                className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] font-medium text-[var(--foreground)]/65"
-              >
-                {VIBE_LABELS[v]}
-              </span>
-            ))}
+              </Chip>
+            ) : vibe ? (
+              <Chip className="border border-[var(--border-strong)] text-[var(--foreground)]/70">
+                {VIBE_LABELS[vibe]}
+              </Chip>
+            ) : null}
           </div>
         </div>
       </div>
     </Link>
+  );
+}
+
+function Chip({ children, className }: { children: React.ReactNode; className: string }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${className}`}
+    >
+      {children}
+    </span>
   );
 }
 

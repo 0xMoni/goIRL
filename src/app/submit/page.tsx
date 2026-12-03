@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TOPICS, CITIES } from "@/data/topics";
 import { submitEventAction } from "@/lib/auth-actions";
+import { SubmitButton } from "@/components/submit-button";
 
 type SearchParams = {
   success?: string;
@@ -41,8 +42,7 @@ export default async function SubmitPage({
             Thanks - we got it.
           </h1>
           <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-            We'll review your submission and add it to the feed within 24 hours. You'll
-            get an email when it's live.
+            We&apos;ll review it and add it to the feed within 24 hours.
           </p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Link
@@ -206,12 +206,12 @@ export default async function SubmitPage({
         </Field>
 
         <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-          <button
-            type="submit"
+          <SubmitButton
+            pendingLabel="Sending…"
             className="inline-flex flex-1 items-center justify-center rounded-full bg-black px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-black/85 dark:bg-white dark:text-black dark:hover:bg-white/90"
           >
             Submit for review
-          </button>
+          </SubmitButton>
           <Link
             href="/dashboard"
             className="inline-flex flex-1 items-center justify-center rounded-full border border-black/15 px-6 py-3 text-sm font-medium text-black/70 hover:border-black/40 dark:border-white/20 dark:text-white/70 dark:hover:border-white/40"
