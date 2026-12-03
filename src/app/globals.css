@@ -2,13 +2,17 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f6f5f1;
-  --foreground: #161514;
-  --surface: #fbfaf7;
+  /* Refined palette: deep violet with a saffron highlight */
+  --background: #f7f5fa;
+  --foreground: #1a1526;
+  --surface: #fbfafd;
   --surface-raised: #ffffff;
-  --border: rgba(22, 21, 20, 0.08);
-  --border-strong: rgba(22, 21, 20, 0.14);
-  --muted: rgba(22, 21, 20, 0.55);
+  --border: rgba(26, 21, 38, 0.08);
+  --border-strong: rgba(26, 21, 38, 0.15);
+  --muted: rgba(26, 21, 38, 0.58);
+  --accent: #6d28d9;
+  --accent-ink: #ffffff;
+  --saffron: #b45309;
   --shadow-sm: 0 1px 2px rgba(22, 21, 20, 0.04), 0 2px 6px rgba(22, 21, 20, 0.03);
   --shadow-md: 0 2px 4px rgba(22, 21, 20, 0.05), 0 8px 24px rgba(22, 21, 20, 0.06);
 
@@ -20,17 +24,20 @@
 }
 
 .dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --surface: #141414;
-  --surface-raised: #1a1a1a;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --muted: rgba(255, 255, 255, 0.55);
+  --background: #0c0a12;
+  --foreground: #efeaf7;
+  --surface: #13101b;
+  --surface-raised: #17141f;
+  --border: rgba(239, 234, 247, 0.08);
+  --border-strong: rgba(239, 234, 247, 0.16);
+  --muted: rgba(239, 234, 247, 0.58);
+  --accent: #8b5cf6;
+  --accent-ink: #ffffff;
+  --saffron: #f59e0b;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.35);
 
-  --card: #18161d;
+  --card: #17141f;
   --card-ring: rgba(255, 255, 255, 0.08);
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px -14px rgba(0, 0, 0, 0.9);
   --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 26px 50px -18px rgba(124, 58, 237, 0.5);
@@ -44,6 +51,9 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-saffron: var(--saffron);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -79,7 +89,7 @@ body::before {
 
 /* Tighter selection color */
 ::selection {
-  background: rgba(168, 85, 247, 0.3);
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
   color: inherit;
 }
 

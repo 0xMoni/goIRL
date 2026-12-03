@@ -114,7 +114,7 @@ export default async function AdminPage({
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:py-12">
       <header className="mb-6 flex flex-col gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-600 dark:text-purple-400">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
           Moderation
         </p>
         <h1 className="text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
@@ -323,7 +323,7 @@ function ArchivedEventCard({ event }: { event: any }) {
           </span>
         )}
         {event.needs_manual_review && (
-          <span className="text-purple-600 dark:text-purple-400">
+          <span className="text-accent">
             🛡️ Protected organizer
           </span>
         )}

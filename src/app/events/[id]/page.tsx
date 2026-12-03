@@ -110,7 +110,7 @@ export default async function EventPage({ params }: { params: Params }) {
           {/* Badges row */}
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {event.isFeatured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white shadow-sm">
                 <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                 </svg>
@@ -222,8 +222,8 @@ export default async function EventPage({ params }: { params: Params }) {
 
         {/* Why attend — hero callout */}
         {event.whyAttend && (
-          <section className="mt-8 rounded-2xl bg-gradient-to-br from-purple-500/[0.07] via-fuchsia-500/[0.04] to-pink-500/[0.07] p-6 ring-1 ring-purple-500/10 dark:from-purple-500/[0.12] dark:via-fuchsia-500/[0.06] dark:to-pink-500/[0.12]">
-            <p className="text-sm font-semibold text-purple-600 dark:text-purple-400">
+          <section className="mt-8 rounded-2xl bg-accent/[0.07] p-6 ring-1 ring-accent/15">
+            <p className="text-sm font-semibold text-accent">
               Why attend
             </p>
             <p className="mt-2 text-lg font-semibold leading-snug text-[var(--foreground)]">
@@ -246,7 +246,7 @@ export default async function EventPage({ params }: { params: Params }) {
                   {event.topics.map((topic) => (
                     <span
                       key={topic}
-                      className="inline-flex items-center rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-1.5 text-sm font-medium text-purple-700 dark:text-purple-300"
+                      className="inline-flex items-center rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-sm font-medium text-accent"
                     >
                       {TOPIC_BY_SLUG[topic]?.label ?? topic}
                     </span>
@@ -288,14 +288,14 @@ export default async function EventPage({ params }: { params: Params }) {
 
             {/* What you&apos;ll get */}
             {event.perks && event.perks.length > 0 && (
-              <section className="rounded-xl bg-gradient-to-br from-purple-500/[0.07] via-fuchsia-500/[0.04] to-pink-500/[0.07] p-5 ring-1 ring-purple-500/10 dark:from-purple-500/[0.12] dark:via-fuchsia-500/[0.06] dark:to-pink-500/[0.12]">
-                <p className="mb-3 text-sm font-semibold text-purple-600 dark:text-purple-400">
+              <section className="rounded-xl bg-accent/[0.07] p-5 ring-1 ring-accent/15">
+                <p className="mb-3 text-sm font-semibold text-accent">
                   What you&apos;ll get
                 </p>
                 <ul className="space-y-2">
                   {event.perks.map((perk, i) => (
                     <li key={i} className="flex items-start gap-3 text-[15px] text-[var(--foreground)]">
-                      <span className="mt-1.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-purple-500/20 text-xs">
+                      <span className="mt-1.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/20 text-xs">
                         ✓
                       </span>
                       {perk}
@@ -354,7 +354,7 @@ export default async function EventPage({ params }: { params: Params }) {
                 </p>
                 {event.venue && (
                   <p className="mb-3 flex items-center gap-1.5 text-sm font-medium text-[var(--foreground)]/80">
-                    <svg className="h-4 w-4 shrink-0 text-purple-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <svg className="h-4 w-4 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                       <circle cx="12" cy="10" r="3" />
                     </svg>
@@ -427,7 +427,7 @@ export default async function EventPage({ params }: { params: Params }) {
             {/* Calendar card */}
             <div className="overflow-hidden rounded-xl ring-1 ring-[var(--border)]">
               <div className="bg-[var(--foreground)]/[0.02] p-4 dark:bg-white/[0.02]">
-                <p suppressHydrationWarning className="text-[12px] font-bold text-purple-600 dark:text-purple-400">
+                <p suppressHydrationWarning className="text-[12px] font-bold text-accent">
                   {dateStr}, {timeStr}
                 </p>
                 <div className="mt-3 flex items-center gap-2 text-[13px] text-[var(--muted)]">

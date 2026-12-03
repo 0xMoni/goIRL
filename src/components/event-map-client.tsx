@@ -10,7 +10,7 @@ const EventMap = dynamic(
     loading: () => (
       <div className="flex h-full w-full items-center justify-center bg-[var(--surface-raised)]">
         <div className="flex flex-col items-center gap-2 text-sm text-[var(--muted)]">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-purple-500/30 border-t-purple-500" />
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-accent/30 border-t-accent" />
           Loading map…
         </div>
       </div>

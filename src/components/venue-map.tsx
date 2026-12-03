@@ -34,8 +34,8 @@ export function VenueMap({ lat, lng, venue }: { lat: number; lng: number; venue?
     el.style.cssText = `
       width:24px;height:24px;border-radius:50% 50% 50% 0;
       transform:rotate(-45deg);
-      background:linear-gradient(135deg, #a855f7, #ec4899);
-      box-shadow:0 3px 8px rgba(168,85,247,0.4);
+      background:linear-gradient(135deg, #8b5cf6, #6d28d9);
+      box-shadow:0 3px 8px rgba(109,40,217,0.45);
       border:2.5px solid white;
       display:flex;align-items:center;justify-content:center;
     `;

@@ -55,13 +55,13 @@ export default async function LandingPage() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center justify-center rounded-full bg-[var(--foreground)] px-6 py-3.5 text-[15px] font-semibold text-[var(--background)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+                className="inline-flex items-center justify-center rounded-full bg-accent px-6 py-3.5 text-[15px] font-semibold text-accent-ink shadow-[0_10px_30px_-12px_color-mix(in_srgb,var(--accent)_80%,transparent)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 See what&apos;s on this week
               </Link>
               <Link
                 href="/map"
-                className="inline-flex items-center justify-center rounded-full border border-[var(--border-strong)] px-6 py-3.5 text-[15px] font-semibold text-[var(--foreground)]/85 transition-colors hover:border-purple-500/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+                className="inline-flex items-center justify-center rounded-full border border-[var(--border-strong)] px-6 py-3.5 text-[15px] font-semibold text-[var(--foreground)]/85 transition-colors hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Find events near me
               </Link>
@@ -88,7 +88,7 @@ export default async function LandingPage() {
               </h2>
               <Link
                 href="/dashboard"
-                className="shrink-0 text-sm font-semibold text-purple-700 underline-offset-4 hover:underline dark:text-purple-300"
+                className="shrink-0 text-sm font-semibold text-accent underline-offset-4 hover:underline"
               >
                 See all {upcoming.length}
               </Link>
@@ -142,7 +142,7 @@ export default async function LandingPage() {
                 <li key={city}>
                   <Link
                     href={`/dashboard?city=${encodeURIComponent(city)}`}
-                    className="group flex items-baseline justify-between gap-3 rounded-2xl border border-[var(--border-strong)] px-5 py-4 transition-colors hover:border-purple-500/60 hover:bg-purple-500/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+                    className="group flex items-baseline justify-between gap-3 rounded-2xl border border-[var(--border-strong)] px-5 py-4 transition-colors hover:border-accent/60 hover:bg-accent/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <span className="truncate text-lg font-semibold text-[var(--foreground)]">{city}</span>
                     <span className="shrink-0 text-sm tabular-nums text-[var(--muted)]">
@@ -170,7 +170,7 @@ export default async function LandingPage() {
           </div>
           <Link
             href={signUp.href}
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-purple-600 to-pink-600 px-7 py-4 text-base font-semibold text-white shadow-[0_10px_30px_-10px_rgba(192,38,211,0.7)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+            className="inline-flex shrink-0 items-center justify-center rounded-full bg-accent px-7 py-4 text-base font-semibold text-white shadow-[0_10px_30px_-10px_color-mix(in_srgb,var(--accent)_70%,transparent)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {signUp.label}
           </Link>
@@ -217,7 +217,7 @@ function PosterWall({ events }: { events: TechEvent[] }) {
               } as React.CSSProperties
             }
           >
-            <span className="block rounded-[14px] bg-[var(--card)] p-[5%] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.55),0_2px_6px_rgba(0,0,0,0.12)] ring-1 ring-[var(--card-ring)] transition-transform duration-200 group-hover:z-30 group-hover:scale-[1.04] group-focus-visible:ring-2 group-focus-visible:ring-purple-500 motion-reduce:transition-none">
+            <span className="block rounded-[14px] bg-[var(--card)] p-[5%] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.55),0_2px_6px_rgba(0,0,0,0.12)] ring-1 ring-[var(--card-ring)] transition-transform duration-200 group-hover:z-30 group-hover:scale-[1.04] group-focus-visible:ring-2 group-focus-visible:ring-accent motion-reduce:transition-none">
               <img
                 src={e.coverImage}
                 alt=""
@@ -232,7 +232,7 @@ function PosterWall({ events }: { events: TechEvent[] }) {
               aria-hidden
             >
               <span className="text-[clamp(14px,2vw,20px)] font-black tabular-nums tracking-tight">{day}</span>
-              <span className="text-[10px] font-bold text-fuchsia-700">{month}</span>
+              <span className="text-[10px] font-bold text-amber-700">{month}</span>
             </span>
           </Link>
         );
@@ -246,10 +246,10 @@ function SoloExample({ event }: { event: TechEvent }) {
   return (
     <Link
       href={`/events/${event.id}`}
-      className="group block rounded-[24px] bg-[var(--card)] p-6 shadow-[var(--card-shadow)] ring-1 ring-[var(--card-ring)] transition-shadow hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 sm:p-8"
+      className="group block rounded-[24px] bg-[var(--card)] p-6 shadow-[var(--card-shadow)] ring-1 ring-[var(--card-ring)] transition-shadow hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-8"
     >
       <p className="text-sm text-[var(--muted)]">How an event looks on goIRL</p>
-      <p className="mt-2 text-xl font-bold leading-snug tracking-tight text-[var(--foreground)] group-hover:underline group-hover:decoration-purple-500/50 group-hover:underline-offset-4">
+      <p className="mt-2 text-xl font-bold leading-snug tracking-tight text-[var(--foreground)] group-hover:underline group-hover:decoration-accent/50 group-hover:underline-offset-4">
         {event.title}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
