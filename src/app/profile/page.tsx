@@ -31,7 +31,7 @@ export default async function ProfilePage() {
     <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:py-12">
       {/* Profile card */}
       <section className="flex items-center gap-4 border-b border-black/5 pb-8 dark:border-white/10">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500 text-xl font-semibold text-white">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-xl font-semibold text-white">
           {getInitials(session.name)}
         </div>
         <div className="flex-1">

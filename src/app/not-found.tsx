@@ -7,13 +7,13 @@ export default function NotFound() {
       <div
         className="pointer-events-none absolute h-64 w-64 rounded-full opacity-20 blur-3xl"
         style={{
-          background: "linear-gradient(135deg, #a855f7, #ec4899)",
+          background: "linear-gradient(135deg, #8b5cf6, #6d28d9)",
         }}
         aria-hidden
       />
 
       <h1 className="relative text-[8rem] font-bold leading-none tracking-tighter sm:text-[10rem]">
-        <span className="bg-gradient-to-br from-purple-500 to-pink-500 bg-clip-text text-transparent">
+        <span className="bg-accent bg-clip-text text-transparent">
           404
         </span>
       </h1>

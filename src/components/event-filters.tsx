@@ -151,7 +151,7 @@ export function EventFilters({ cities }: { cities: string[] }) {
             type="checkbox"
             checked={past}
             onChange={(e) => updateParam("past", e.currentTarget.checked ? "true" : null)}
-            className="h-3.5 w-3.5 rounded border-black/20 accent-purple-600 dark:border-white/20"
+            className="h-3.5 w-3.5 rounded border-black/20 accent-[var(--accent)] dark:border-white/20"
           />
           Show past events
         </label>
@@ -170,7 +170,7 @@ export function EventFilters({ cities }: { cities: string[] }) {
 
         {isPending && (
           <span role="status" className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)]">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-purple-500 motion-reduce:animate-none" aria-hidden />
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" aria-hidden />
             Updating
           </span>
         )}

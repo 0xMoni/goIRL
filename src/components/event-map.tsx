@@ -25,7 +25,7 @@ const RANGES: { id: Range; label: string }[] = [
 // Pin colour encodes how soon an event is. Same scale as the card "when" line.
 const BUCKET_COLOR: Record<WhenBucket, string> = {
   now: "#e11d48",
-  week: "#c026d3",
+  week: "#d97706",
   month: "#7c3aed",
   later: "#8b8794",
 };
@@ -187,11 +187,11 @@ export function EventMap({ events }: { events: TechEvent[] }) {
         source: "events",
         filter: ["has", "point_count"],
         paint: {
-          "circle-color": "#7c3aed",
+          "circle-color": "#6d28d9",
           "circle-opacity": 0.92,
           "circle-radius": ["step", ["get", "point_count"], 16, 5, 20, 15, 26, 40, 32],
           "circle-stroke-width": 4,
-          "circle-stroke-color": "rgba(192, 38, 211, 0.35)",
+          "circle-stroke-color": "rgba(139, 92, 246, 0.35)",
         },
       });
       map.addLayer({
@@ -444,7 +444,7 @@ export function EventMap({ events }: { events: TechEvent[] }) {
                   setRange(r.id);
                   setSelectedId(null);
                 }}
-                className={`rounded-full px-2 py-1.5 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-purple-500 ${
+                className={`rounded-full px-2 py-1.5 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
                   range === r.id
                     ? "bg-[var(--card)] text-[var(--foreground)] shadow-sm"
                     : "text-[var(--foreground)]/65 hover:text-[var(--foreground)]"
@@ -465,7 +465,7 @@ export function EventMap({ events }: { events: TechEvent[] }) {
                   flyToCity(cityPins);
                   setSheetOpen(true);
                 }}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-3 py-1 text-xs font-medium text-[var(--foreground)]/85 transition-colors hover:border-purple-500/60 focus-visible:outline-2 focus-visible:outline-purple-500"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-3 py-1 text-xs font-medium text-[var(--foreground)]/85 transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-accent"
               >
                 {city}
                 <span className="tabular-nums text-[var(--muted)]">{cityPins.length}</span>
@@ -505,7 +505,7 @@ export function EventMap({ events }: { events: TechEvent[] }) {
           {onlineCount > 0 && (
             <Link
               href="/dashboard?mode=virtual"
-              className="ml-auto font-medium text-purple-700 underline-offset-2 hover:underline dark:text-purple-300"
+              className="ml-auto font-medium text-accent underline-offset-2 hover:underline"
             >
               {onlineCount} online
             </Link>
@@ -536,8 +536,8 @@ function MapListRow({
         onMouseEnter={onHover}
         onFocus={onHover}
         onClick={onSelect}
-        className={`flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-purple-500 ${
-          active ? "bg-purple-500/10 ring-1 ring-purple-500/40" : "hover:bg-[var(--foreground)]/[0.04]"
+        className={`flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+          active ? "bg-accent/10 ring-1 ring-accent/40" : "hover:bg-[var(--foreground)]/[0.04]"
         }`}
       >
         <span
@@ -571,7 +571,7 @@ function MapPreview({ pin, onClose }: { pin: Pin; onClose: () => void }) {
           <img src={event.coverImage} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-fuchsia-700 dark:text-fuchsia-300" suppressHydrationWarning>
+          <p className="text-xs font-semibold text-saffron" suppressHydrationWarning>
             {whenLabel(event)}
           </p>
           <p className="line-clamp-2 text-sm font-bold leading-snug text-[var(--foreground)]">{event.title}</p>
@@ -590,7 +590,7 @@ function MapPreview({ pin, onClose }: { pin: Pin; onClose: () => void }) {
       </div>
       <Link
         href={`/events/${event.id}`}
-        className="block border-t border-[var(--border)] px-3 py-2.5 text-center text-sm font-semibold text-purple-700 hover:bg-purple-500/5 dark:text-purple-300"
+        className="block border-t border-[var(--border)] px-3 py-2.5 text-center text-sm font-semibold text-accent hover:bg-accent/5"
       >
         See event details
       </Link>

@@ -70,7 +70,7 @@ export function ReviewForm({ eventId, session, existingReview }: Props) {
               onClick={() => setRating(star)}
               onMouseEnter={() => setHoveredStar(star)}
               onMouseLeave={() => setHoveredStar(0)}
-              className="rounded p-0.5 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+              className="rounded p-0.5 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <svg
                 className={`h-6 w-6 ${filled ? "text-amber-400" : "text-[var(--border)]"}`}
@@ -98,7 +98,7 @@ export function ReviewForm({ eventId, session, existingReview }: Props) {
         rows={3}
         defaultValue={existingReview?.comment ?? ""}
         placeholder="How was the event? (optional)"
-        className="mb-4 w-full resize-none rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-purple-500/50 focus:outline-none"
+        className="mb-4 w-full resize-none rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-accent/50 focus:outline-none"
       />
 
       <button

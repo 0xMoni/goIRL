@@ -14,14 +14,14 @@ import { VIBE_LABELS } from "@/components/vibe-chip";
 // Gradient pairs for events without a cover. Picked per event id so the
 // same event always gets the same poster.
 const POSTER_GRADIENTS = [
-  ["#7c3aed", "#db2777"],
-  ["#2563eb", "#7c3aed"],
-  ["#db2777", "#f97316"],
-  ["#0891b2", "#2563eb"],
-  ["#059669", "#0891b2"],
+  ["#6d28d9", "#3b0764"],
+  ["#4338ca", "#6d28d9"],
+  ["#7c3aed", "#c2410c"],
+  ["#0e7490", "#4338ca"],
+  ["#047857", "#0e7490"],
   ["#9333ea", "#4f46e5"],
-  ["#e11d48", "#9333ea"],
-  ["#ea580c", "#db2777"],
+  ["#b45309", "#6d28d9"],
+  ["#1e3a8a", "#7c3aed"],
 ];
 
 function hashOf(s: string) {
@@ -33,8 +33,8 @@ function hashOf(s: string) {
 /** Colour of the "when" line: hotter the sooner it is. */
 const WHEN_TONE = {
   now: "text-rose-600 dark:text-rose-400",
-  week: "text-fuchsia-700 dark:text-fuchsia-300",
-  month: "text-purple-700 dark:text-purple-300",
+  week: "text-saffron",
+  month: "text-accent",
   later: "text-[var(--muted)]",
 } as const;
 
@@ -58,8 +58,8 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
     <Link
       href={`/events/${event.id}`}
       aria-label={`${event.title}, ${when}, ${location}`}
-      className={`group relative flex h-full flex-col rounded-[22px] bg-[var(--card)] p-2 shadow-[var(--card-shadow)] ring-1 transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
-        isFeatured ? "ring-purple-500/40" : "ring-[var(--card-ring)]"
+      className={`group relative flex h-full flex-col rounded-[22px] bg-[var(--card)] p-2 shadow-[var(--card-shadow)] ring-1 transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+        isFeatured ? "ring-accent/40" : "ring-[var(--card-ring)]"
       }`}
     >
       {/* Poster, mounted on the card with a small mat around it. */}
@@ -107,7 +107,7 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
             <Badge className="bg-amber-300 text-amber-950">Registration closing</Badge>
           )}
           {isFeatured && (
-            <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white">Staff pick</Badge>
+            <Badge className="bg-accent text-white">Staff pick</Badge>
           )}
         </div>
       </div>
@@ -121,7 +121,7 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
         >
           <span className="text-[10px] font-semibold text-neutral-500">{weekday}</span>
           <span className="mt-0.5 text-[26px] font-black tabular-nums tracking-[-0.04em]">{day}</span>
-          <span className="text-[11px] font-bold text-fuchsia-700">{month}</span>
+          <span className="text-[11px] font-bold text-amber-700">{month}</span>
         </div>
 
         <div className="flex flex-1 flex-col px-2.5 pb-2 pt-3">

@@ -34,7 +34,7 @@ export function ToggleChip({
           await action(fd);
         });
       }}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 ${
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
         optimisticActive
           ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
           : "border-[var(--border-strong)] text-[var(--foreground)]/75 hover:border-[var(--foreground)]/40"

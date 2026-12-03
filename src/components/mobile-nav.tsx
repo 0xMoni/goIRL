@@ -111,7 +111,7 @@ export function MobileNav({ session }: MobileNavProps) {
               <Link
                 href="/admin"
                 onClick={() => setOpen(false)}
-                className="block rounded-lg px-3 py-2.5 text-sm font-medium text-purple-600 transition-colors hover:bg-purple-500/10 dark:text-purple-400"
+                className="block rounded-lg px-3 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10"
               >
                 Admin
               </Link>
@@ -123,7 +123,7 @@ export function MobileNav({ session }: MobileNavProps) {
               <>
                 <Link href="/profile" onClick={() => setOpen(false)} className={linkClass}>
                   <span className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500 text-[10px] font-semibold text-white shadow-sm">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-white shadow-sm">
                       {session.initials}
                     </span>
                     {session.name.split(" ")[0]}

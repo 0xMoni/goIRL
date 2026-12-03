@@ -18,13 +18,13 @@ export async function SiteHeader() {
           className="group flex items-center gap-2 text-[15px] font-semibold tracking-tight"
         >
           <span
-            className="relative inline-flex h-5 w-5 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 shadow-sm transition-transform group-hover:scale-105"
+            className="relative inline-flex h-5 w-5 items-center justify-center rounded-lg bg-accent shadow-sm transition-transform group-hover:scale-105"
             aria-hidden
           >
             <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/30 to-transparent" />
           </span>
           <span>
-            go<span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent dark:from-purple-400 dark:to-pink-400">IRL</span>
+            go<span className="text-accent">IRL</span>
           </span>
         </Link>
 
@@ -38,7 +38,7 @@ export async function SiteHeader() {
           {session?.isAdmin && (
             <Link
               href="/admin"
-              className="hidden rounded-full border border-purple-500/30 px-3 py-1.5 text-purple-600 transition-colors hover:bg-purple-500/10 dark:text-purple-400 sm:inline-flex"
+              className="hidden rounded-full border border-accent/30 px-3 py-1.5 text-accent transition-colors hover:bg-accent/10 sm:inline-flex"
             >
               Admin
             </Link>
@@ -69,9 +69,9 @@ export async function SiteHeader() {
             <div className="hidden items-center gap-1 sm:flex">
               <Link
                 href="/profile"
-                className="ml-1 flex items-center gap-2 rounded-full border border-[var(--border-strong)] py-1 pl-1 pr-3 transition-colors hover:border-purple-500/40"
+                className="ml-1 flex items-center gap-2 rounded-full border border-[var(--border-strong)] py-1 pl-1 pr-3 transition-colors hover:border-accent/40"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500 text-[10px] font-semibold text-white shadow-sm">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-white shadow-sm">
                   {getInitials(session.name)}
                 </span>
                 <span className="text-xs font-medium text-[var(--foreground)]/85">
