@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { TechEvent } from "@/types/event";
 import { filterEvents, sortByStart, type EventFilter } from "@/lib/event-utils";
@@ -76,22 +77,29 @@ function rowToEvent(row: EventRow): TechEvent {
   };
 }
 
-export async function getAllEvents(): Promise<TechEvent[]> {
+// Every query is wrapped in React cache() so a page and its layout/header can
+// ask for the same data without paying for a second database round trip.
+
+async function fetchEvents(when: "upcoming" | "past" | "all"): Promise<TechEvent[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("events")
-    .select("*")
-    .eq("status", "published")
-    .order("starts_at", { ascending: true });
+  let query = supabase.from("events").select("*").eq("status", "published");
+  const nowIso = new Date().toISOString();
+  if (when === "upcoming") query = query.gte("ends_at", nowIso);
+  if (when === "past") query = query.lt("ends_at", nowIso);
+  const { data, error } = await query.order("starts_at", { ascending: true });
 
   if (error) {
-    console.error("getAllEvents:", error);
+    console.error(`fetchEvents(${when}):`, error);
     return [];
   }
   return (data ?? []).map((r) => rowToEvent(r as EventRow));
 }
 
-export async function getEventById(id: string): Promise<TechEvent | undefined> {
+export const getAllEvents = cache(() => fetchEvents("all"));
+const getUpcomingPool = cache(() => fetchEvents("upcoming"));
+const getPastPool = cache(() => fetchEvents("past"));
+
+export const getEventById = cache(async (id: string): Promise<TechEvent | undefined> => {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("events")
@@ -105,18 +113,12 @@ export async function getEventById(id: string): Promise<TechEvent | undefined> {
     return undefined;
   }
   return data ? rowToEvent(data as EventRow) : undefined;
-}
+});
 
 export async function getUpcomingEvents(filter: EventFilter = {}): Promise<TechEvent[]> {
-  const now = new Date();
-  const all = await getAllEvents();
-  const futureOrOngoing = all.filter((e) => new Date(e.endsAt) >= now);
-  return sortByStart(filterEvents(futureOrOngoing, filter));
+  return sortByStart(filterEvents(await getUpcomingPool(), filter));
 }
 
 export async function getPastEvents(filter: EventFilter = {}): Promise<TechEvent[]> {
-  const now = new Date();
-  const all = await getAllEvents();
-  const past = all.filter((e) => new Date(e.endsAt) < now);
-  return sortByStart(filterEvents(past, filter), "desc");
+  return sortByStart(filterEvents(await getPastPool(), filter), "desc");
 }

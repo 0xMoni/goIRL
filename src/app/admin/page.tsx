@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { SubmitButton } from "@/components/submit-button";
 import {
   approveSubmissionAction,
   rejectSubmissionAction,
@@ -163,6 +164,7 @@ export default async function AdminPage({
 
 function SubmissionCard({ row, tab }: { row: PendingRow; tab: Tab }) {
   const start = new Date(row.starts_at).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -229,12 +231,12 @@ function SubmissionCard({ row, tab }: { row: PendingRow; tab: Tab }) {
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <form action={approveSubmissionAction} className="flex-1">
             <input type="hidden" name="id" value={row.id} />
-            <button
-              type="submit"
+            <SubmitButton
+              pendingLabel="Publishing…"
               className="w-full rounded-full bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
             >
               Approve & publish
-            </button>
+            </SubmitButton>
           </form>
           <form action={rejectSubmissionAction} className="flex flex-1 flex-col gap-2 sm:flex-row">
             <input type="hidden" name="id" value={row.id} />
@@ -243,12 +245,12 @@ function SubmissionCard({ row, tab }: { row: PendingRow; tab: Tab }) {
               placeholder="Reason (optional)"
               className="flex-1 rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs outline-none focus:border-[var(--border-strong)]"
             />
-            <button
-              type="submit"
+            <SubmitButton
+              pendingLabel="Rejecting…"
               className="rounded-full border border-red-500/40 px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
             >
               Reject
-            </button>
+            </SubmitButton>
           </form>
         </div>
       )}
@@ -258,11 +260,13 @@ function SubmissionCard({ row, tab }: { row: PendingRow; tab: Tab }) {
 
 function ArchivedEventCard({ event }: { event: any }) {
   const start = new Date(event.starts_at).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
     dateStyle: "medium",
     timeStyle: "short",
   });
 
   const archivedAt = new Date(event.updated_at).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -328,12 +332,12 @@ function ArchivedEventCard({ event }: { event: any }) {
       <div className="mt-4 flex gap-2">
         <form action={restoreArchivedEventAction}>
           <input type="hidden" name="id" value={event.id} />
-          <button
-            type="submit"
+          <SubmitButton
+            pendingLabel="Restoring…"
             className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
           >
             Restore to published
-          </button>
+          </SubmitButton>
         </form>
         <a
           href={event.register_url}

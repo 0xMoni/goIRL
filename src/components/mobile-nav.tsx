@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signOutAction } from "@/lib/auth-actions";
+import { SubmitButton } from "@/components/submit-button";
 
 type MobileNavProps = {
   session: {
@@ -129,13 +130,12 @@ export function MobileNav({ session }: MobileNavProps) {
                   </span>
                 </Link>
                 <form action={signOutAction}>
-                  <button
-                    type="submit"
-                    onClick={() => setOpen(false)}
+                  <SubmitButton
+                    pendingLabel="Signing out…"
                     className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--border)] hover:text-[var(--foreground)]"
                   >
                     Sign out
-                  </button>
+                  </SubmitButton>
                 </form>
               </>
             ) : (

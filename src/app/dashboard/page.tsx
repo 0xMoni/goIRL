@@ -55,6 +55,13 @@ export default async function Dashboard({
 
   // Sections that ignore filters - always pull from full upcoming pool
   const fullUpcoming = await getUpcomingEvents({});
+  // Real cities from the data (most events first), not a hard-coded list.
+  const cityCounts = new Map<string, number>();
+  for (const e of fullUpcoming) {
+    if (!e.isVirtual && e.city) cityCounts.set(e.city, (cityCounts.get(e.city) ?? 0) + 1);
+  }
+  const cityOptions = [...cityCounts.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+
   const happeningToday = filterByUrgency(fullUpcoming, "happening-today").slice(0, 6);
   const closingSoon = filterByUrgency(fullUpcoming, "closing-soon").slice(0, 6);
   const thisWeekend = filterByUrgency(fullUpcoming, "this-weekend").slice(0, 6);
@@ -163,7 +170,7 @@ export default async function Dashboard({
 
       <section className="mb-8">
         <Suspense fallback={null}>
-          <EventFilters />
+          <EventFilters cities={cityOptions} />
         </Suspense>
       </section>
 
@@ -207,7 +214,7 @@ export default async function Dashboard({
 
 function EventGrid({ events }: { events: Awaited<ReturnType<typeof getUpcomingEvents>> }) {
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {events.map((e) => (
         <EventCard key={e.id} event={e} />
       ))}
@@ -263,7 +270,7 @@ function UrgencyStrip({
       </div>
       <ScrollStrip>
         {events.map((e) => (
-          <div key={e.id} className="w-72 shrink-0">
+          <div key={e.id} className="w-64 shrink-0 py-2">
             <EventCard event={e} hideUrgency />
           </div>
         ))}
@@ -295,7 +302,7 @@ function EmptyState({
     return (
       <div className="rounded-2xl border border-dashed border-black/15 p-12 text-center text-sm text-black/60 dark:border-white/15 dark:text-white/60">
         <p className="mb-2 text-base font-medium text-black dark:text-white">
-          You haven't picked any topics yet.
+          You haven&apos;t picked any topics yet.
         </p>
         <p>
           <Link href="/profile" className="font-medium underline">

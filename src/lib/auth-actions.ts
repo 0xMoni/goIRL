@@ -5,11 +5,12 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
+import { safeNext } from "@/lib/safe-next";
 
 export async function signInAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const rawName = String(formData.get("name") ?? "").trim();
-  const next = String(formData.get("next") ?? "/dashboard");
+  const next = safeNext(String(formData.get("next") ?? ""));
 
   if (!email.includes("@") || email.length < 5) {
     redirect(`/login?error=${encodeURIComponent("Enter a valid email")}`);
@@ -86,7 +87,7 @@ export async function toggleCityAction(formData: FormData) {
 
 export async function toggleRsvpAction(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "");
-  const redirectTo = String(formData.get("redirectTo") ?? "");
+  const redirectTo = safeNext(String(formData.get("redirectTo") ?? ""), "");
   const session = await getSession();
   if (!session) {
     if (redirectTo) redirect(`/login?next=${encodeURIComponent(redirectTo)}`);
@@ -124,6 +125,11 @@ export async function saveProfileAction(formData: FormData) {
   revalidatePath("/profile");
 }
 
+/** <input type="datetime-local"> gives "2026-12-10T18:00" with no zone; events are in India. */
+function fromIstInput(value: string) {
+  return new Date(`${value.length === 16 ? `${value}:00` : value}+05:30`).toISOString();
+}
+
 export async function submitEventAction(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -139,7 +145,13 @@ export async function submitEventAction(formData: FormData) {
   const topics = formData.getAll("topics").map((t) => String(t));
 
   if (!title || !description || !startsAt || !endsAt || !registerUrl || !organizer) {
-    redirect(`/submit?error=${encodeURIComponent("Please fill all required fields")}`);
+    redirect(`/submit?error=${encodeURIComponent("Fill in every field marked with *")}`);
+  }
+  if (Date.parse(fromIstInput(endsAt)) <= Date.parse(fromIstInput(startsAt))) {
+    redirect(`/submit?error=${encodeURIComponent("The end time has to be after the start time")}`);
+  }
+  if (!/^https?:\/\//i.test(registerUrl)) {
+    redirect(`/submit?error=${encodeURIComponent("The registration link has to start with https://")}`);
   }
 
   const session = await getSession();
@@ -151,9 +163,9 @@ export async function submitEventAction(formData: FormData) {
     title,
     description,
     why_attend: whyAttend || null,
-    starts_at: new Date(startsAt).toISOString(),
-    ends_at: new Date(endsAt).toISOString(),
-    deadline: deadline ? new Date(deadline).toISOString() : null,
+    starts_at: fromIstInput(startsAt),
+    ends_at: fromIstInput(endsAt),
+    deadline: deadline ? fromIstInput(deadline) : null,
     city: city || null,
     is_virtual: !city,
     register_url: registerUrl,

@@ -43,6 +43,19 @@ const styleUrl = (dark: boolean) =>
 
 const OUR_LAYERS = ["clusters", "cluster-count", "points"];
 
+/** Keep pins out from under the panel: left sidebar on desktop, bottom sheet on phones. */
+function framePadding(extra = 0) {
+  const desktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+  return desktop
+    ? { top: 60 + extra, bottom: 60 + extra, left: 410 + extra, right: 60 + extra }
+    : { top: 40 + extra, bottom: 210 + extra, left: 30 + extra, right: 30 + extra };
+}
+
+function panelOffset(): [number, number] {
+  const desktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+  return desktop ? [190, 0] : [0, -90];
+}
+
 type Pin = { event: TechEvent; lng: number; lat: number; bucket: WhenBucket };
 
 function useIsDark() {
@@ -71,6 +84,7 @@ export function EventMap({ events }: { events: TechEvent[] }) {
   const [visibleIds, setVisibleIds] = useState<Set<string> | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [locating, setLocating] = useState<"idle" | "busy" | "denied">("idle");
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const allPins = useMemo<Pin[]>(
     () =>
@@ -97,13 +111,13 @@ export function EventMap({ events }: { events: TechEvent[] }) {
 
   const onlineCount = events.filter((e) => e.isVirtual).length;
 
-  const cities = useMemo(() => {
+  const cities = useMemo((): [string, Pin[]][] => {
     const m = new Map<string, Pin[]>();
     for (const p of pins) {
       const c = p.event.city!;
       m.set(c, [...(m.get(c) ?? []), p]);
     }
-    return [...m.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 8);
+    return [...m.entries()].sort((a, b) => b[1].length - a[1].length);
   }, [pins]);
 
   const listed = useMemo(
@@ -254,7 +268,7 @@ export function EventMap({ events }: { events: TechEvent[] }) {
       if (pins.length) {
         const b = new maplibregl.LngLatBounds();
         for (const p of pins) b.extend([p.lng, p.lat]);
-        map.fitBounds(b, { padding: 60, maxZoom: 11, duration: 600 });
+        map.fitBounds(b, { padding: framePadding(), maxZoom: 11, duration: 600 });
       }
       refreshVisible();
     };
@@ -310,7 +324,9 @@ export function EventMap({ events }: { events: TechEvent[] }) {
 
   function focusPin(p: Pin) {
     setSelectedId(p.event.id);
-    mapRef.current?.flyTo({ center: [p.lng, p.lat], zoom: Math.max(mapRef.current.getZoom(), 12), duration: 800 });
+    // On phones, drop the sheet so the pin and its preview are visible.
+    if (window.innerWidth < 1024) setSheetOpen(false);
+    mapRef.current?.flyTo({ center: [p.lng, p.lat], zoom: Math.max(mapRef.current.getZoom(), 12), duration: 800, offset: panelOffset() });
   }
 
   function flyToCity(cityPins: Pin[]) {
@@ -318,7 +334,7 @@ export function EventMap({ events }: { events: TechEvent[] }) {
     if (!map) return;
     const b = new maplibregl.LngLatBounds();
     for (const p of cityPins) b.extend([p.lng, p.lat]);
-    map.fitBounds(b, { padding: 80, maxZoom: 12, duration: 900 });
+    map.fitBounds(b, { padding: framePadding(20), maxZoom: 12, duration: 900 });
   }
 
   function locateMe() {
@@ -337,115 +353,135 @@ export function EventMap({ events }: { events: TechEvent[] }) {
         meMarkerRef.current = new maplibregl.Marker({ element: dot })
           .setLngLat([coords.longitude, coords.latitude])
           .addTo(map);
-        map.flyTo({ center: [coords.longitude, coords.latitude], zoom: 11, duration: 1200 });
+        map.flyTo({ center: [coords.longitude, coords.latitude], zoom: 11, duration: 1200, offset: panelOffset() });
       },
       () => setLocating("denied"),
       { timeout: 10000 },
     );
   }
 
+  const inPersonCount = allPins.length;
+
   return (
-    <div className="grid h-full grid-cols-1 grid-rows-[minmax(360px,55vh)_auto] gap-4 lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-1">
-      {/* Map */}
-      <div className="relative min-w-0 overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface-raised)] lg:order-2">
+    <div className="relative h-full w-full overflow-hidden">
+      {/* Map fills the whole page */}
+      {/* maplibre forces position:relative on its container, so size it from a wrapper */}
+      <div className="absolute inset-0">
         <div ref={containerRef} className="h-full w-full" />
+      </div>
 
-        {/* Time range */}
-        <div
-          role="radiogroup"
-          aria-label="When"
-          className="absolute left-3 top-3 flex rounded-full border border-[var(--border)] bg-[var(--surface-raised)]/90 p-1 text-xs shadow-[var(--shadow-md)] backdrop-blur-md"
+      {/* Map controls, top right, under the zoom buttons */}
+      <div className="absolute right-[10px] top-[86px] z-10 lg:top-[84px]">
+        <button
+          type="button"
+          onClick={locateMe}
+          disabled={locating === "busy"}
+          title={locating === "denied" ? "Location is blocked in your browser" : "Show events near me"}
+          aria-label={locating === "denied" ? "Location blocked" : "Show events near me"}
+          className={`flex h-[29px] w-[29px] items-center justify-center rounded-[4px] bg-white text-neutral-800 shadow-[0_0_0_2px_rgba(0,0,0,0.1)] hover:bg-neutral-100 disabled:cursor-wait ${
+            locating === "denied" ? "text-rose-600" : ""
+          }`}
         >
-          {RANGES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              role="radio"
-              aria-checked={range === r.id}
-              onClick={() => {
-                setRange(r.id);
-                setSelectedId(null);
-              }}
-              className={`rounded-full px-3 py-1.5 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-purple-500 ${
-                range === r.id
-                  ? "bg-[var(--foreground)] text-[var(--background)]"
-                  : "text-[var(--foreground)]/70 hover:text-[var(--foreground)]"
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Legend + locate */}
-        <div className="absolute bottom-3 left-3 flex flex-col items-start gap-2">
-          <button
-            type="button"
-            onClick={locateMe}
-            disabled={locating === "busy"}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-raised)]/90 px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] shadow-[var(--shadow-md)] backdrop-blur-md hover:border-purple-500/50 disabled:opacity-60"
-          >
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
-              <circle cx="12" cy="12" r="3" />
+          {locating === "busy" ? (
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-800 motion-reduce:animate-none" />
+          ) : (
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden>
+              <circle cx="12" cy="12" r="3.5" />
               <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
             </svg>
-            {locating === "busy" ? "Finding you…" : locating === "denied" ? "Location blocked" : "Near me"}
-          </button>
-          <div className="hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]/90 px-3 py-2 text-[11px] text-[var(--foreground)]/75 shadow-[var(--shadow-md)] backdrop-blur-md sm:block">
-            {(Object.keys(BUCKET_LABEL) as WhenBucket[]).map((b) => (
-              <span key={b} className="mr-3 inline-flex items-center gap-1.5 last:mr-0">
-                <span className="h-2.5 w-2.5 rounded-full ring-2 ring-white" style={{ background: BUCKET_COLOR[b] }} />
-                {BUCKET_LABEL[b]}
-              </span>
+          )}
+        </button>
+      </div>
+
+      {/* Selected event preview */}
+      {selected && (
+        <div className="absolute inset-x-3 top-3 z-20 lg:inset-x-auto lg:bottom-10 lg:right-4 lg:top-auto lg:w-80">
+          <MapPreview pin={selected} onClose={() => setSelectedId(null)} />
+        </div>
+      )}
+
+      {/* Panel: floating sidebar on desktop, bottom sheet on phones */}
+      <aside
+        aria-label="Events on the map"
+        className={`absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-[26px] border-t border-[var(--border)] bg-[var(--background)]/95 shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-[height] duration-300 ease-out motion-reduce:transition-none lg:inset-y-4 lg:left-4 lg:right-auto lg:h-auto lg:w-[372px] lg:rounded-[24px] lg:border lg:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.5)] ${
+          sheetOpen ? "h-[78%]" : "h-[188px]"
+        }`}
+      >
+        {/* Sheet handle (phones only) */}
+        <button
+          type="button"
+          onClick={() => setSheetOpen((o) => !o)}
+          aria-expanded={sheetOpen}
+          aria-label={sheetOpen ? "Show more of the map" : "Show the event list"}
+          className="mx-auto mt-2 flex h-6 w-full items-center justify-center lg:hidden"
+        >
+          <span className="h-1.5 w-10 rounded-full bg-[var(--foreground)]/20" />
+        </button>
+
+        <div className="px-4 pb-3 lg:px-5 lg:pt-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h1 className="text-[19px] font-bold tracking-tight text-[var(--foreground)]" aria-live="polite">
+              {listed.length} {listed.length === 1 ? "event" : "events"} in view
+            </h1>
+            <span className="shrink-0 text-xs text-[var(--muted)]">
+              of {inPersonCount} in person
+            </span>
+          </div>
+
+          {/* When: doubles as the colour key for the pins */}
+          <div
+            role="radiogroup"
+            aria-label="When"
+            className="mt-3 grid grid-cols-3 rounded-full bg-[var(--foreground)]/[0.06] p-1 text-[12.5px]"
+          >
+            {RANGES.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                role="radio"
+                aria-checked={range === r.id}
+                onClick={() => {
+                  setRange(r.id);
+                  setSelectedId(null);
+                }}
+                className={`rounded-full px-2 py-1.5 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-purple-500 ${
+                  range === r.id
+                    ? "bg-[var(--card)] text-[var(--foreground)] shadow-sm"
+                    : "text-[var(--foreground)]/65 hover:text-[var(--foreground)]"
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Cities: one scrolling row, never wraps */}
+          <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] lg:-mx-5 lg:px-5">
+            {cities.map(([city, cityPins]) => (
+              <button
+                key={city}
+                type="button"
+                onClick={() => {
+                  flyToCity(cityPins);
+                  setSheetOpen(true);
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-3 py-1 text-xs font-medium text-[var(--foreground)]/85 transition-colors hover:border-purple-500/60 focus-visible:outline-2 focus-visible:outline-purple-500"
+              >
+                {city}
+                <span className="tabular-nums text-[var(--muted)]">{cityPins.length}</span>
+              </button>
             ))}
           </div>
         </div>
 
-        {/* Selected event preview */}
-        {selected && (
-          <div className="absolute inset-x-3 bottom-3 z-10 sm:bottom-12 sm:left-auto sm:right-3 sm:w-80">
-            <MapPreview pin={selected} onClose={() => setSelectedId(null)} />
-          </div>
-        )}
-      </div>
-
-      {/* List of what's on screen */}
-      <aside className="flex min-h-0 min-w-0 flex-col lg:order-1">
-        <div className="mb-3 flex flex-wrap gap-1.5">
-          {cities.map(([city, cityPins]) => (
-            <button
-              key={city}
-              type="button"
-              onClick={() => flyToCity(cityPins)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)]/85 transition-colors hover:border-purple-500/50 focus-visible:outline-2 focus-visible:outline-purple-500"
-            >
-              {city}
-              <span className="tabular-nums text-[var(--muted)]">{cityPins.length}</span>
-            </button>
-          ))}
-        </div>
-
-        <p className="mb-2 text-sm text-[var(--muted)]" aria-live="polite">
-          <span className="font-semibold text-[var(--foreground)]">{listed.length}</span>{" "}
-          {listed.length === 1 ? "event" : "events"} in this area
-          {onlineCount > 0 && (
-            <>
-              {" "}and{" "}
-              <Link href="/dashboard?mode=virtual" className="font-medium text-purple-700 underline-offset-2 hover:underline dark:text-purple-300">
-                {onlineCount} online
-              </Link>
-            </>
-          )}
-        </p>
-
         <ol
           ref={listRef}
-          className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1 lg:max-h-none"
+          className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto border-t border-[var(--border)] px-2 py-2"
           onMouseLeave={() => setHover(null)}
         >
           {listed.length === 0 && (
-            <li className="rounded-2xl border border-dashed border-[var(--border-strong)] p-6 text-center text-sm text-[var(--muted)]">
-              Nothing here for this time range. Zoom out or pick “Everything”.
+            <li className="m-2 rounded-2xl border border-dashed border-[var(--border-strong)] p-6 text-center text-sm text-[var(--muted)]">
+              No events in this part of the map. Zoom out, or switch to “Everything”.
             </li>
           )}
           {listed.map((p) => (
@@ -458,6 +494,23 @@ export function EventMap({ events }: { events: TechEvent[] }) {
             />
           ))}
         </ol>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border)] px-5 py-2.5 text-[11px] text-[var(--muted)]">
+          {(Object.keys(BUCKET_LABEL) as WhenBucket[]).map((b) => (
+            <span key={b} className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full" style={{ background: BUCKET_COLOR[b] }} aria-hidden />
+              {BUCKET_LABEL[b]}
+            </span>
+          ))}
+          {onlineCount > 0 && (
+            <Link
+              href="/dashboard?mode=virtual"
+              className="ml-auto font-medium text-purple-700 underline-offset-2 hover:underline dark:text-purple-300"
+            >
+              {onlineCount} online
+            </Link>
+          )}
+        </div>
       </aside>
     </div>
   );

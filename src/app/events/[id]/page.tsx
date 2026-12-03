@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import {
   getEventById,
-  getAllEvents,
+  getUpcomingEvents,
   formatEventDateRange,
   getRelativeTimeLabel,
 } from "@/lib/events";
@@ -18,6 +18,9 @@ import { EventReviews } from "@/components/event-reviews";
 import { ReviewForm } from "@/components/review-form";
 import { ShareButton, CopyLinkButton } from "@/components/share-button";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { SubmitButton } from "@/components/submit-button";
+import { SOURCE_LABEL } from "@/lib/event-display";
+import { TOPIC_BY_SLUG } from "@/data/topics";
 
 type Params = Promise<{ id: string }>;
 
@@ -54,11 +57,15 @@ export default async function EventPage({ params }: { params: Params }) {
     }
   }
 
-  const allEvents = await getAllEvents();
-  const similarEvents = allEvents
+  const upcoming = await getUpcomingEvents();
+  const similarEvents = upcoming
     .filter((e) => e.id !== event.id && (e.city === event.city || e.topics.some((t) => event.topics.includes(t))))
-    .filter((e) => new Date(e.endsAt) >= new Date())
     .slice(0, 3);
+  const registerOn = SOURCE_LABEL[event.source];
+  const registerLabel =
+    event.source === "manual" || event.source === "user-submission" || !registerOn
+      ? "Register for this event"
+      : `Register on ${registerOn}`;
   const location = event.isVirtual ? "Online" : (event.city ?? "TBA");
   const relative = getRelativeTimeLabel(event);
   const urgency = detectUrgency(event);
@@ -92,7 +99,7 @@ export default async function EventPage({ params }: { params: Params }) {
           }}
         />
 
-        <div className="mx-auto w-full max-w-3xl px-5 pb-8 pt-6">
+        <div className="mx-auto w-full max-w-4xl px-5 pb-8 pt-6">
           <Link
             href="/dashboard"
             className="mb-6 inline-flex items-center gap-1.5 text-sm text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
@@ -103,7 +110,7 @@ export default async function EventPage({ params }: { params: Params }) {
           {/* Badges row */}
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {event.isFeatured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 px-3 py-1 text-xs font-semibold text-white shadow-sm">
                 <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                 </svg>
@@ -111,7 +118,7 @@ export default async function EventPage({ params }: { params: Params }) {
               </span>
             )}
             {urgText && (
-              <span suppressHydrationWarning className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${
+              <span suppressHydrationWarning className={`rounded-full px-3 py-1 text-xs font-semibold ${
                 urgency === "happening-today"
                   ? "bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400"
                   : urgency === "closing-soon"
@@ -121,7 +128,7 @@ export default async function EventPage({ params }: { params: Params }) {
                 {urgency === "happening-today" && "● "}{urgText}
               </span>
             )}
-            <span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
               event.isFree
                 ? "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
                 : "bg-black/[0.05] text-[var(--foreground)]/60 dark:bg-white/[0.08]"
@@ -133,8 +140,19 @@ export default async function EventPage({ params }: { params: Params }) {
             </span>
           </div>
 
+          <div className={event.coverImage ? "md:grid md:grid-cols-[260px_minmax(0,1fr)] md:items-end md:gap-8" : ""}>
+          {event.coverImage && (
+            <div className="relative mb-6 overflow-hidden rounded-[22px] bg-[var(--card)] p-2 shadow-[var(--card-shadow)] ring-1 ring-[var(--card-ring)] md:mb-0">
+              <div className="relative aspect-square overflow-hidden rounded-[16px]">
+                <img src={event.coverImage} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl" />
+                <img src={event.coverImage} alt={`Poster for ${event.title}`} className="relative h-full w-full object-contain" />
+              </div>
+            </div>
+          )}
+
+          <div>
           {/* Title */}
-          <h1 className="text-3xl font-bold leading-tight tracking-tight text-[var(--foreground)] sm:text-4xl">
+          <h1 className="text-3xl font-bold leading-tight tracking-tight text-[var(--foreground)] [text-wrap:balance] sm:text-4xl">
             {event.title}
           </h1>
 
@@ -164,11 +182,13 @@ export default async function EventPage({ params }: { params: Params }) {
               </span>
             )}
           </div>
+          </div>
+          </div>
         </div>
       </div>
 
       {/* Content */}
-      <div className="mx-auto w-full max-w-3xl px-5 py-8">
+      <div className="mx-auto w-full max-w-4xl px-5 py-8">
         {/* Action buttons — prominent, at the top */}
         <div className="flex flex-col gap-3 sm:flex-row">
           <a
@@ -177,7 +197,7 @@ export default async function EventPage({ params }: { params: Params }) {
             rel="noopener noreferrer"
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--foreground)] px-6 py-3.5 text-sm font-semibold text-[var(--background)] shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
           >
-            Register on {event.organizer}
+            {registerLabel}
             <svg className="h-4 w-4 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
               <polyline points="15 3 21 3 21 9" />
@@ -187,8 +207,8 @@ export default async function EventPage({ params }: { params: Params }) {
           <form action={toggleRsvpAction} className="flex flex-1">
             <input type="hidden" name="eventId" value={event.id} />
             <input type="hidden" name="redirectTo" value={`/events/${event.id}`} />
-            <button
-              type="submit"
+            <SubmitButton
+              pendingLabel={isGoing ? "Updating…" : "Saving…"}
               className={`w-full rounded-xl px-6 py-3.5 text-sm font-semibold transition-all hover:-translate-y-0.5 ${
                 isGoing
                   ? "bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/30 hover:bg-emerald-500/15 dark:text-emerald-400"
@@ -196,14 +216,14 @@ export default async function EventPage({ params }: { params: Params }) {
               }`}
             >
               {isGoing ? "✓ You're going" : session ? "I'm going" : "Sign in to save"}
-            </button>
+            </SubmitButton>
           </form>
         </div>
 
         {/* Why attend — hero callout */}
         {event.whyAttend && (
           <section className="mt-8 rounded-2xl bg-gradient-to-br from-purple-500/[0.07] via-fuchsia-500/[0.04] to-pink-500/[0.07] p-6 ring-1 ring-purple-500/10 dark:from-purple-500/[0.12] dark:via-fuchsia-500/[0.06] dark:to-pink-500/[0.12]">
-            <p className="text-xs font-bold uppercase tracking-widest text-purple-600 dark:text-purple-400">
+            <p className="text-sm font-semibold text-purple-600 dark:text-purple-400">
               Why attend
             </p>
             <p className="mt-2 text-lg font-semibold leading-snug text-[var(--foreground)]">
@@ -213,13 +233,13 @@ export default async function EventPage({ params }: { params: Params }) {
         )}
 
         {/* Two-column: left = details, right = sidebar info */}
-        <div className="mt-8 grid grid-cols-1 gap-16 sm:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-12">
           {/* Main column */}
-          <div className="flex flex-col gap-6 sm:col-span-2">
+          <div className="flex flex-col gap-8 md:col-span-2">
             {/* Topics */}
             {event.topics && event.topics.length > 0 && (
               <section>
-                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[var(--muted)]">
+                <p className="mb-3 text-sm font-semibold text-[var(--muted)]">
                   Topics
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -228,7 +248,7 @@ export default async function EventPage({ params }: { params: Params }) {
                       key={topic}
                       className="inline-flex items-center rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-1.5 text-sm font-medium text-purple-700 dark:text-purple-300"
                     >
-                      {topic}
+                      {TOPIC_BY_SLUG[topic]?.label ?? topic}
                     </span>
                   ))}
                 </div>
@@ -237,7 +257,7 @@ export default async function EventPage({ params }: { params: Params }) {
 
             {/* About */}
             <section>
-              <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[var(--muted)]">
+              <p className="mb-3 text-sm font-semibold text-[var(--muted)]">
                 About this event
               </p>
               <div className="space-y-3">
@@ -266,11 +286,11 @@ export default async function EventPage({ params }: { params: Params }) {
               </div>
             </section>
 
-            {/* What you'll get */}
+            {/* What you&apos;ll get */}
             {event.perks && event.perks.length > 0 && (
               <section className="rounded-xl bg-gradient-to-br from-purple-500/[0.07] via-fuchsia-500/[0.04] to-pink-500/[0.07] p-5 ring-1 ring-purple-500/10 dark:from-purple-500/[0.12] dark:via-fuchsia-500/[0.06] dark:to-pink-500/[0.12]">
-                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-purple-600 dark:text-purple-400">
-                  What you'll get
+                <p className="mb-3 text-sm font-semibold text-purple-600 dark:text-purple-400">
+                  What you&apos;ll get
                 </p>
                 <ul className="space-y-2">
                   {event.perks.map((perk, i) => (
@@ -290,7 +310,7 @@ export default async function EventPage({ params }: { params: Params }) {
               <section className="rounded-xl bg-[var(--foreground)]/[0.02] p-5 ring-1 ring-[var(--border)] dark:bg-white/[0.02]">
                 {event.vibeTags && event.vibeTags.length > 0 && (
                   <div>
-                    <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[var(--muted)]">
+                    <p className="mb-2 text-sm font-semibold text-[var(--muted)]">
                       Vibe
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -302,7 +322,7 @@ export default async function EventPage({ params }: { params: Params }) {
                 )}
                 {event.audience && event.audience.length > 0 && (
                   <div className={event.vibeTags && event.vibeTags.length > 0 ? "mt-4 border-t border-[var(--border)] pt-4" : ""}>
-                    <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[var(--muted)]">
+                    <p className="mb-2 text-sm font-semibold text-[var(--muted)]">
                       Who shows up
                     </p>
                     <AudienceLine audience={event.audience} />
@@ -316,7 +336,7 @@ export default async function EventPage({ params }: { params: Params }) {
               <section className="flex items-start gap-3 rounded-xl bg-emerald-500/[0.06] p-4 ring-1 ring-emerald-500/10 dark:bg-emerald-500/[0.08]">
                 <span className="mt-0.5 text-lg">💬</span>
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+                  <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                     Going alone?
                   </p>
                   <p className="mt-1 text-sm text-[var(--foreground)]/80">
@@ -329,7 +349,7 @@ export default async function EventPage({ params }: { params: Params }) {
             {/* Venue map */}
             {!event.isVirtual && event.lat && event.lng && (
               <section>
-                <p className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--muted)]">
+                <p className="mb-2 text-sm font-semibold text-[var(--muted)]">
                   Venue
                 </p>
                 {event.venue && (
@@ -356,22 +376,23 @@ export default async function EventPage({ params }: { params: Params }) {
               { label: "Level", value: event.difficulty ?? "All levels" },
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-[var(--foreground)]/[0.02] p-3.5 ring-1 ring-[var(--border)] dark:bg-white/[0.02]">
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">
+                <p className="text-sm font-semibold text-[var(--muted)]">
                   {item.label}
-                </dt>
-                <dd className="mt-1 text-sm font-semibold capitalize text-[var(--foreground)]">
+                </p>
+                <div className="mt-1 text-sm font-semibold capitalize text-[var(--foreground)]">
                   {item.value}
-                </dd>
+                </div>
               </div>
             ))}
             {event.deadline && (
               <div className="rounded-xl bg-red-500/[0.06] p-3.5 ring-1 ring-red-500/15 dark:bg-red-500/[0.1]">
-                <dt className="text-[10px] font-bold uppercase tracking-widest text-red-600 dark:text-red-400">
+                <p className="text-sm font-semibold text-red-600 dark:text-red-400">
                   Registration deadline
-                </dt>
-                <dd className="mt-1 flex flex-col gap-0.5 text-sm font-bold text-red-600 dark:text-red-400">
+                </p>
+                <div className="mt-1 flex flex-col gap-0.5 text-sm font-bold text-red-600 dark:text-red-400">
                   <span>
                     {new Date(event.deadline).toLocaleDateString("en-IN", {
+                      timeZone: event.timezone,
                       weekday: "short",
                       day: "numeric",
                       month: "short",
@@ -380,23 +401,24 @@ export default async function EventPage({ params }: { params: Params }) {
                   </span>
                   <span className="text-[12px] font-semibold opacity-80">
                     {new Date(event.deadline).toLocaleTimeString("en-IN", {
+                      timeZone: event.timezone,
                       hour: "numeric",
                       minute: "2-digit",
                       hour12: true,
                     })}
                   </span>
-                </dd>
+                </div>
               </div>
             )}
 
             {/* Event source */}
             <div className="rounded-xl bg-[var(--foreground)]/[0.02] p-3.5 ring-1 ring-[var(--border)] dark:bg-white/[0.02]">
-              <dt className="text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">
+              <p className="text-sm font-semibold text-[var(--muted)]">
                 Source
-              </dt>
-              <dd className="mt-1 text-sm font-semibold capitalize text-[var(--foreground)]">
-                {event.source === "luma" ? "Lu.ma" : event.source === "mlh" ? "MLH" : event.source === "devfolio" ? "Devfolio" : event.source}
-              </dd>
+              </p>
+              <div className="mt-1 text-sm font-semibold capitalize text-[var(--foreground)]">
+                {SOURCE_LABEL[event.source] ?? event.source}
+              </div>
               <p className="mt-1 text-xs text-[var(--muted)]">
                 Via {event.organizer}
               </p>
@@ -468,7 +490,7 @@ export default async function EventPage({ params }: { params: Params }) {
 
             {!session && (
               <p className="text-center text-xs text-[var(--muted)]">
-                <Link href="/login" className="underline underline-offset-2">Sign in</Link> to save events.
+                <Link href={`/login?next=${encodeURIComponent(`/events/${event.id}`)}`} className="underline underline-offset-2">Sign in</Link> to save events.
               </p>
             )}
           </div>
@@ -480,7 +502,7 @@ export default async function EventPage({ params }: { params: Params }) {
             <h2 className="mb-5 text-xl font-bold tracking-tight text-[var(--foreground)]">
               Similar events
             </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {similarEvents.map((e) => (
                 <EventCard key={e.id} event={e} />
               ))}

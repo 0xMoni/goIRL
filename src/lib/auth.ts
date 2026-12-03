@@ -1,4 +1,6 @@
 import "server-only";
+import { cache } from "react";
+import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type Session = {
@@ -24,7 +26,17 @@ function isEmailAdmin(email: string | null | undefined): boolean {
   return getAdminEmails().includes(email.toLowerCase());
 }
 
-export async function getSession(): Promise<Session | null> {
+/** Supabase keeps its session in cookies named sb-<ref>-auth-token(.N). */
+export async function hasAuthCookie() {
+  const jar = await cookies();
+  return jar.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+}
+
+// cache(): the header and the page both need the session on every request;
+// this makes that one auth check + one set of profile queries, not two.
+export const getSession = cache(async (): Promise<Session | null> => {
+  // Signed-out visitors have no auth cookie, so skip the network round trip.
+  if (!(await hasAuthCookie())) return null;
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -55,7 +67,7 @@ export async function getSession(): Promise<Session | null> {
     createdAt: profile?.created_at ?? user.created_at ?? new Date().toISOString(),
     isAdmin: isEmailAdmin(email),
   };
-}
+});
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
