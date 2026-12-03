@@ -1,270 +1,274 @@
 import Link from "next/link";
+import type { TechEvent } from "@/types/event";
 import { getUpcomingEvents } from "@/lib/events";
 import { getSession } from "@/lib/auth";
-import { TOPICS } from "@/data/topics";
+import { EventCard } from "@/components/event-card";
+import { dateParts, isSoloFriendly, whenBucket } from "@/lib/event-display";
+import { VIBE_LABELS } from "@/components/vibe-chip";
+
+// Where each poster is pinned on the wall: position (% of the wall), size
+// (% of wall width) and tilt. Hand-placed so it reads like a noticeboard.
+const PINS = [
+  { left: 2, top: 6, size: 40, tilt: -6 },
+  { left: 44, top: 0, size: 34, tilt: 4 },
+  { left: 66, top: 30, size: 33, tilt: -3 },
+  { left: 22, top: 44, size: 36, tilt: 3 },
+  { left: 0, top: 62, size: 26, tilt: -9 },
+  { left: 58, top: 66, size: 30, tilt: 7 },
+];
 
 export default async function LandingPage() {
-  const session = await getSession();
-  const upcomingEvents = await getUpcomingEvents();
-  const eventCount = upcomingEvents.length;
-  const featuredCount = upcomingEvents.filter((e) => e.isFeatured).length;
+  const [session, upcoming] = await Promise.all([getSession(), getUpcomingEvents()]);
 
-  const primaryCta = session
-    ? { href: "/dashboard", label: "Go to your feed" }
-    : { href: "/login?mode=signup", label: "goIRL - it's free" };
+  const inPerson = upcoming.filter((e) => !e.isVirtual);
+  const thisWeek = upcoming.filter((e) => ["now", "week"].includes(whenBucket(e)));
+  const wall = pickWall(upcoming);
+  const showingThisWeek = thisWeek.length >= 4;
+  const nextUp = (showingThisWeek ? thisWeek : upcoming).slice(0, 4);
+  const soloCount = upcoming.filter(isSoloFriendly).length;
+  const example = upcoming.find((e) => isSoloFriendly(e) && e.comfortNote && (e.vibeTags?.length ?? 0) > 0);
+
+  const cityCounts = new Map<string, number>();
+  for (const e of inPerson) if (e.city) cityCounts.set(e.city, (cityCounts.get(e.city) ?? 0) + 1);
+  const cities = [...cityCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+  const signUp = session
+    ? { href: "/dashboard", label: "Open your feed" }
+    : { href: "/login?mode=signup", label: "Sign up free" };
 
   return (
     <main className="flex flex-col">
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        {/* Gradient mesh */}
-        <div
-          className="absolute inset-0 -z-10 opacity-90"
-          aria-hidden
-          style={{
-            background:
-              "radial-gradient(60% 50% at 20% 10%, rgba(168,85,247,0.18), transparent 60%), radial-gradient(50% 45% at 85% 30%, rgba(236,72,153,0.14), transparent 60%), radial-gradient(45% 40% at 60% 90%, rgba(59,130,246,0.10), transparent 65%)",
-          }}
-        />
-        <div
-          className="absolute inset-x-0 bottom-0 -z-10 h-px bg-gradient-to-r from-transparent via-[var(--border-strong)] to-transparent"
-          aria-hidden
-        />
+      {/* Hero: the headline beside a wall of this week's real posters */}
+      <section className="overflow-hidden">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pb-16 pt-12 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-8 lg:pb-24 lg:pt-20">
+          <div className="max-w-xl">
+            <h1 className="text-[clamp(3.4rem,10vw,6.75rem)] font-black leading-[0.86] tracking-[-0.055em] text-[var(--foreground)]">
+              Log off.
+              <br />
+              Show up.
+            </h1>
+            <p className="mt-7 max-w-md text-lg leading-relaxed text-[var(--foreground)]/75">
+              Hackathons, meetups and workshops across India, and whether
+              they&apos;re fine to walk into alone.
+            </p>
 
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-7 px-5 pb-20 pt-16 sm:pt-28">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-raised)]/60 px-3 py-1 text-xs font-medium text-[var(--foreground)]/70 backdrop-blur-sm">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            </span>
-            {eventCount} events live · {featuredCount} staff picks
-          </div>
-
-          <h1 className="max-w-5xl text-5xl font-semibold leading-[0.98] tracking-[-0.03em] text-[var(--foreground)] sm:text-7xl">
-            Put the phone down.
-            <br />
-            <span className="bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 bg-clip-text text-transparent">
-              goIRL.
-            </span>
-          </h1>
-          <p className="max-w-2xl text-lg leading-relaxed text-[var(--muted)]">
-            The tech events in India that are actually worth showing up to -
-            hackathons, meetups, workshops where you'll learn something{" "}
-            <em className="not-italic font-semibold text-[var(--foreground)]/90">
-              and
-            </em>{" "}
-            meet your people. Even if you come alone.
-          </p>
-
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href={primaryCta.href}
-              className="group inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--foreground)] px-6 py-3 text-sm font-semibold text-[var(--background)] shadow-[0_6px_20px_-8px_rgba(22,21,20,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-8px_rgba(168,85,247,0.5)]"
-            >
-              {primaryCta.label}
-              <svg
-                className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center justify-center rounded-full bg-[var(--foreground)] px-6 py-3.5 text-[15px] font-semibold text-[var(--background)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
               >
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" />
-              </svg>
-            </Link>
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-raised)]/60 px-6 py-3 text-sm font-medium text-[var(--foreground)]/85 backdrop-blur-sm transition-colors hover:border-purple-500/40 hover:text-[var(--foreground)]"
-            >
-              Browse events
-            </Link>
+                See what&apos;s on this week
+              </Link>
+              <Link
+                href="/map"
+                className="inline-flex items-center justify-center rounded-full border border-[var(--border-strong)] px-6 py-3.5 text-[15px] font-semibold text-[var(--foreground)]/85 transition-colors hover:border-purple-500/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+              >
+                Find events near me
+              </Link>
+            </div>
+
+            <p className="mt-8 max-w-sm text-sm leading-relaxed text-[var(--muted)]">
+              <span className="font-semibold text-[var(--foreground)]">{upcoming.length}</span> upcoming
+              events in <span className="font-semibold text-[var(--foreground)]">{cityCounts.size}</span>{" "}
+              cities, pulled from Lu.ma, Devfolio and MLH every 6 hours.
+            </p>
           </div>
 
-          <p className="text-xs text-[var(--muted)]">
-            {eventCount} upcoming events · takes 20 seconds
-          </p>
+          <PosterWall events={wall} />
         </div>
       </section>
 
-      {/* Problem */}
-      <section className="border-t border-[var(--border)] py-20">
-        <div className="mx-auto w-full max-w-4xl px-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-600 dark:text-purple-400">
-            The real problem
-          </p>
-          <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-tight text-[var(--foreground)] sm:text-4xl">
-            Going alone sucks.
-            <br />
-            Event apps don't fix that.
-          </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
-            Lu.ma tells you when. Devfolio tells you where. Nothing tells you if
-            you'll be the only person there without a squad. goIRL does - so
-            you know which events are friendly to first-timers, who shows up,
-            and what the room actually feels like.
-          </p>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="border-t border-[var(--border)] py-20">
-        <div className="mx-auto w-full max-w-6xl px-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-600 dark:text-purple-400">
-            How it works
-          </p>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
-            Three steps. Then you show up.
-          </h2>
-          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
-            {[
-              {
-                n: "01",
-                title: "Sign up in 20 seconds",
-                body: "Just your email. We send a magic link - click it and you're in. No passwords, no phone, no credit card.",
-              },
-              {
-                n: "02",
-                title: "Pick your topics",
-                body: "AI, Web3, design, startup, product - whatever. Your feed fills with events built for you.",
-              },
-              {
-                n: "03",
-                title: "Show up - even solo",
-                body: "Every event has a vibe tag and a comfort note: who'll be there, what the room feels like, whether first-timers fit in.",
-              },
-            ].map((step) => (
-              <div
-                key={step.n}
-                className="group relative rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-6 shadow-[var(--shadow-sm)] transition-all hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-md)]"
+      {/* This week: real cards, so the page is useful before you click anything */}
+      {nextUp.length > 0 && (
+        <section className="border-t border-[var(--border)] py-16 sm:py-20">
+          <div className="mx-auto w-full max-w-6xl px-5">
+            <div className="mb-8 flex items-end justify-between gap-4">
+              <h2 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
+                {showingThisWeek ? "Coming up this week" : "Coming up next"}
+              </h2>
+              <Link
+                href="/dashboard"
+                className="shrink-0 text-sm font-semibold text-purple-700 underline-offset-4 hover:underline dark:text-purple-300"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500/15 to-pink-500/15 font-mono text-xs font-semibold text-purple-700 dark:text-purple-300">
-                  {step.n}
+                See all {upcoming.length}
+              </Link>
+            </div>
+            {/* Swipeable row on phones, grid from tablet up */}
+            <div className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-7 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
+              {nextUp.map((e) => (
+                <div key={e.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
+                  <EventCard event={e} />
                 </div>
-                <h3 className="mt-4 text-lg font-semibold tracking-tight text-[var(--foreground)]">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-                  {step.body}
-                </p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
+        </section>
+      )}
+
+      {/* Going alone: the thing other event sites don't tell you */}
+      <section className="border-t border-[var(--border)] py-16 sm:py-24">
+        <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 lg:grid-cols-2 lg:items-center">
+          <div className="max-w-lg">
+            <h2 className="text-3xl font-bold leading-[1.05] tracking-tight text-[var(--foreground)] sm:text-5xl">
+              Going alone? Most people are.
+            </h2>
+            <p className="mt-5 text-lg leading-relaxed text-[var(--foreground)]/75">
+              Lu.ma tells you when. Devfolio tells you where. Neither tells you
+              whether you&apos;ll be the only one without a group.
+            </p>
+            <p className="mt-4 text-lg leading-relaxed text-[var(--foreground)]/75">
+              Every event here gets a vibe (chill, hands-on, competitive) and,
+              where it fits, a{" "}
+              <span className="whitespace-nowrap font-semibold text-sky-700 dark:text-sky-300">
+                Fine to go solo
+              </span>{" "}
+              label. Right now that&apos;s {soloCount} of {upcoming.length} events.
+            </p>
+          </div>
+
+          {example && <SoloExample event={example} />}
         </div>
       </section>
 
-      {/* Vibe showcase */}
-      <section className="border-t border-[var(--border)] py-20">
-        <div className="mx-auto w-full max-w-6xl px-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-600 dark:text-purple-400">
-            Events come with a vibe
-          </p>
-          <h2 className="mt-4 max-w-3xl text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
-            Know what the room feels like - before you RSVP.
-          </h2>
-          <div className="mt-10 flex flex-wrap gap-2">
-            {[
-              { label: "Chill", color: "bg-emerald-500" },
-              { label: "Networking", color: "bg-indigo-500" },
-              { label: "Hands-on", color: "bg-cyan-500" },
-              { label: "Competitive", color: "bg-red-500" },
-              { label: "Beginner-friendly", color: "bg-lime-500" },
-              { label: "Talks", color: "bg-slate-500" },
-              { label: "Small room", color: "bg-amber-500" },
-              { label: "Mixer", color: "bg-pink-500" },
-              { label: "High-energy", color: "bg-orange-500" },
-              { label: "Workshop", color: "bg-violet-500" },
-            ].map((v) => (
-              <span
-                key={v.label}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3.5 py-2 text-sm font-medium text-[var(--foreground)]/85 shadow-[var(--shadow-sm)]"
-              >
-                <span className={`h-2 w-2 rounded-full ${v.color}`} aria-hidden />
-                {v.label}
-              </span>
-            ))}
+      {/* Cities: real counts, each one a shortcut into the filtered list */}
+      {cities.length > 0 && (
+        <section className="border-t border-[var(--border)] py-16 sm:py-20">
+          <div className="mx-auto w-full max-w-6xl px-5">
+            <h2 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
+              Pick your city
+            </h2>
+            <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {cities.map(([city, count]) => (
+                <li key={city}>
+                  <Link
+                    href={`/dashboard?city=${encodeURIComponent(city)}`}
+                    className="group flex items-baseline justify-between gap-3 rounded-2xl border border-[var(--border-strong)] px-5 py-4 transition-colors hover:border-purple-500/60 hover:bg-purple-500/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+                  >
+                    <span className="truncate text-lg font-semibold text-[var(--foreground)]">{city}</span>
+                    <span className="shrink-0 text-sm tabular-nums text-[var(--muted)]">
+                      {count} {count === 1 ? "event" : "events"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Topics */}
-      <section className="border-t border-[var(--border)] py-20">
-        <div className="mx-auto w-full max-w-6xl px-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-600 dark:text-purple-400">
-            What you can follow
-          </p>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
-            {TOPICS.length} topics. More coming as we grow.
-          </h2>
-          <div className="mt-10 flex flex-wrap gap-2">
-            {TOPICS.map((t) => (
-              <span
-                key={t.slug}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3.5 py-2 text-sm font-medium text-[var(--foreground)]/85 shadow-[var(--shadow-sm)]"
-              >
-                <span className={`h-2 w-2 rounded-full ${t.color}`} aria-hidden />
-                {t.label}
-              </span>
-            ))}
+      {/* One clear ask at the end */}
+      <section className="border-t border-[var(--border)] py-20 sm:py-28">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-8 px-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-xl">
+            <h2 className="text-4xl font-black leading-[0.95] tracking-[-0.04em] text-[var(--foreground)] sm:text-6xl">
+              Your feed, tuned to what you&apos;d go to.
+            </h2>
+            <p className="mt-5 text-lg leading-relaxed text-[var(--foreground)]/75">
+              Pick topics and cities once, and the events that fit you come first.
+              Save the ones you&apos;re going to. Sign-in is a link in your email, no password.
+            </p>
           </div>
-        </div>
-      </section>
-
-      {/* Sources */}
-      <section className="border-t border-[var(--border)] py-20">
-        <div className="mx-auto w-full max-w-4xl px-5 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-600 dark:text-purple-400">
-            Pulled from
-          </p>
-          <p className="mt-5 text-xl font-medium tracking-tight text-[var(--foreground)] sm:text-2xl">
-            Lu.ma · Devfolio · MLH · Unstop · Meetup · Hasgeek
-          </p>
-          <p className="mt-3 text-sm text-[var(--muted)]">
-            One feed. No doom-scrolling five event sites.
-          </p>
-        </div>
-      </section>
-
-      {/* Final CTA */}
-      <section className="relative overflow-hidden border-t border-[var(--border)] py-24">
-        <div
-          className="absolute inset-0 -z-10 opacity-70"
-          aria-hidden
-          style={{
-            background:
-              "radial-gradient(40% 50% at 50% 50%, rgba(168,85,247,0.16), transparent 60%), radial-gradient(30% 40% at 80% 50%, rgba(236,72,153,0.12), transparent 65%)",
-          }}
-        />
-        <div className="mx-auto w-full max-w-3xl px-5 text-center">
-          <h2 className="text-4xl font-semibold leading-[1] tracking-tight text-[var(--foreground)] sm:text-6xl">
-            Less scrolling.
-            <br />
-            <span className="bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 bg-clip-text text-transparent">
-              More showing up.
-            </span>
-          </h2>
-          <p className="mt-5 text-base leading-relaxed text-[var(--muted)] sm:text-lg">
-            Twenty seconds to sign up. You'll thank yourself next Monday.
-          </p>
-          <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link
-              href={primaryCta.href}
-              className="inline-flex items-center justify-center rounded-full bg-[var(--foreground)] px-6 py-3 text-sm font-semibold text-[var(--background)] shadow-[0_6px_20px_-8px_rgba(22,21,20,0.5)] transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-8px_rgba(168,85,247,0.5)]"
-            >
-              {primaryCta.label}
-            </Link>
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-raised)]/60 px-6 py-3 text-sm font-medium text-[var(--foreground)]/85 backdrop-blur-sm transition-colors hover:border-purple-500/40 hover:text-[var(--foreground)]"
-            >
-              Browse without signing up
-            </Link>
-          </div>
+          <Link
+            href={signUp.href}
+            className="inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-purple-600 to-pink-600 px-7 py-4 text-base font-semibold text-white shadow-[0_10px_30px_-10px_rgba(192,38,211,0.7)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+          >
+            {signUp.label}
+          </Link>
         </div>
       </section>
     </main>
+  );
+}
+
+/** Soonest events that have a poster, at most one per organiser so the wall varies. */
+function pickWall(events: TechEvent[]) {
+  const seen = new Set<string>();
+  const out: TechEvent[] = [];
+  for (const e of events) {
+    if (!e.coverImage || seen.has(e.organizer)) continue;
+    seen.add(e.organizer);
+    out.push(e);
+    if (out.length === PINS.length) break;
+  }
+  return out;
+}
+
+function PosterWall({ events }: { events: TechEvent[] }) {
+  if (events.length === 0) return null;
+  return (
+    <div className="relative mx-auto aspect-[1/1.02] w-full max-w-[560px] lg:max-w-none" aria-label="Posters for events coming up soon">
+      {events.map((e, i) => {
+        const pin = PINS[i];
+        const { day, month } = dateParts(e);
+        return (
+          <Link
+            key={e.id}
+            href={`/events/${e.id}`}
+            aria-label={e.title}
+            className="poster-pin group absolute block focus-visible:z-20 focus-visible:outline-none"
+            style={
+              {
+                left: `${pin.left}%`,
+                top: `${pin.top}%`,
+                width: `${pin.size}%`,
+                zIndex: i + 1,
+                "--tilt": `${pin.tilt}deg`,
+                animationDelay: `${120 + i * 90}ms`,
+              } as React.CSSProperties
+            }
+          >
+            <span className="block rounded-[14px] bg-[var(--card)] p-[5%] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.55),0_2px_6px_rgba(0,0,0,0.12)] ring-1 ring-[var(--card-ring)] transition-transform duration-200 group-hover:z-30 group-hover:scale-[1.04] group-focus-visible:ring-2 group-focus-visible:ring-purple-500 motion-reduce:transition-none">
+              <img
+                src={e.coverImage}
+                alt=""
+                className="block aspect-square w-full rounded-[9px] object-cover"
+                loading={i < 3 ? "eager" : "lazy"}
+              />
+            </span>
+            <span
+              suppressHydrationWarning
+              className="absolute -bottom-3 -left-2 flex flex-col items-center rounded-[10px] bg-white px-2 py-1 leading-none text-neutral-950 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.4)]"
+              style={{ transform: `rotate(${-pin.tilt * 1.4}deg)` }}
+              aria-hidden
+            >
+              <span className="text-[clamp(14px,2vw,20px)] font-black tabular-nums tracking-tight">{day}</span>
+              <span className="text-[10px] font-bold text-fuchsia-700">{month}</span>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+function SoloExample({ event }: { event: TechEvent }) {
+  const vibes = (event.vibeTags ?? []).filter((v) => VIBE_LABELS[v]).slice(0, 3);
+  return (
+    <Link
+      href={`/events/${event.id}`}
+      className="group block rounded-[24px] bg-[var(--card)] p-6 shadow-[var(--card-shadow)] ring-1 ring-[var(--card-ring)] transition-shadow hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 sm:p-8"
+    >
+      <p className="text-sm text-[var(--muted)]">How an event looks on goIRL</p>
+      <p className="mt-2 text-xl font-bold leading-snug tracking-tight text-[var(--foreground)] group-hover:underline group-hover:decoration-purple-500/50 group-hover:underline-offset-4">
+        {event.title}
+      </p>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/12 px-3 py-1 text-sm font-semibold text-sky-700 dark:text-sky-300">
+          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
+            <circle cx="12" cy="7" r="4" />
+            <path d="M5.5 21a6.5 6.5 0 0 1 13 0" />
+          </svg>
+          Fine to go solo
+        </span>
+        {vibes.map((v) => (
+          <span key={v} className="rounded-full border border-[var(--border-strong)] px-3 py-1 text-sm font-medium text-[var(--foreground)]/75">
+            {VIBE_LABELS[v]}
+          </span>
+        ))}
+      </div>
+      <blockquote className="mt-6 border-l-2 border-sky-500/60 pl-4 text-lg leading-relaxed text-[var(--foreground)]/85">
+        {event.comfortNote}
+      </blockquote>
+    </Link>
   );
 }

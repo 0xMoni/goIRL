@@ -16,13 +16,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "goIRL · Tech events worth showing up to",
+  title: "goIRL · Log off. Show up.",
   description:
-    "Hackathons, meetups and workshops across India and online - where you'll learn something AND meet your people.",
+    "Log off. Show up. Hackathons, meetups and workshops across India, and whether they're fine to walk into alone.",
   openGraph: {
     title: "goIRL",
     description:
-      "Tech events worth showing up to. Hackathons, meetups, workshops across India and online.",
+      "Log off. Show up. Hackathons, meetups and workshops across India, and whether they're fine to walk into alone.",
     type: "website",
     images: [
       {
