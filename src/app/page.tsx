@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { getAllEvents } from "@/lib/events";
+import { getUpcomingEvents } from "@/lib/events";
 import { getSession } from "@/lib/auth";
 import { TOPICS } from "@/data/topics";
 
 export default async function LandingPage() {
   const session = await getSession();
-  const allEvents = await getAllEvents();
-  const eventCount = allEvents.length;
-  const featuredCount = allEvents.filter((e) => e.isFeatured).length;
+  const upcomingEvents = await getUpcomingEvents();
+  const eventCount = upcomingEvents.length;
+  const featuredCount = upcomingEvents.filter((e) => e.isFeatured).length;
 
   const primaryCta = session
     ? { href: "/dashboard", label: "Go to your feed" }

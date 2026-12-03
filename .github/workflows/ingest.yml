@@ -2,9 +2,14 @@ name: Daily Event Ingestion
 
 on:
   schedule:
-    # Every day at 06:00 UTC (11:30 AM IST)
-    - cron: "0 6 * * *"
+    # Every 6 hours (05:30, 11:30, 17:30, 23:30 IST)
+    - cron: "0 */6 * * *"
   workflow_dispatch:
+
+# Don't let two ingests overlap if one runs long.
+concurrency:
+  group: ingest
+  cancel-in-progress: false
 
 jobs:
   ingest:
@@ -46,3 +51,27 @@ jobs:
       - name: Archive events with dead registration URLs
         continue-on-error: true
         run: node scripts/cleanup-dead.mjs
+
+  # GitHub disables scheduled workflows after 60 days without repo activity,
+  # which silently stopped ingestion in July 2026. If nothing has been
+  # committed for 45 days, push an empty commit so the schedule stays armed.
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Keep scheduled workflow alive
+        run: |
+          last=$(git log -1 --format=%ct)
+          age_days=$(( ( $(date +%s) - last ) / 86400 ))
+          echo "Last commit was $age_days days ago"
+          if [ "$age_days" -ge 45 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: keepalive for scheduled ingestion"
+            git push
+          fi
