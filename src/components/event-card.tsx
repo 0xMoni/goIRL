@@ -81,7 +81,7 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
           isFeatured ? "ticket-foil" : "bg-[var(--card-ring)] group-hover:bg-accent/50"
         }`}
       >
-      <div className="ticket-body @container relative isolate flex h-full flex-col overflow-hidden rounded-[21px] bg-[var(--card)] p-2">
+      <div className="ticket-body relative isolate flex h-full flex-col overflow-hidden rounded-[21px] bg-[var(--card)] p-2">
       {/* Poster-coloured glow under the text. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3 overflow-hidden">
         {event.coverImage ? (
@@ -233,7 +233,6 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
                   </Field>
                 )}
               </dl>
-              <Barcode seed={hash} />
             </div>
           </div>
         </div>
@@ -255,32 +254,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-/**
- * A little barcode, generated from the event id so every ticket's is its
- * own. Purely decorative.
- */
-function Barcode({ seed }: { seed: number }) {
-  const bars: { x: number; w: number }[] = [];
-  let x = 0;
-  let n = seed || 1;
-  while (x < 40) {
-    n = (n * 1103515245 + 12345) & 0x7fffffff;
-    const w = 1 + (n % 3) * 0.75;
-    bars.push({ x, w });
-    x += w + 1 + ((n >> 8) % 2);
-  }
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 42 30"
-      className="hidden h-[30px] w-[42px] shrink-0 text-[var(--foreground)] opacity-70 @[290px]:block"
-    >
-      {bars.map((b, i) => (
-        <rect key={i} x={b.x} y={0} width={b.w} height={30} fill="currentColor" />
-      ))}
-    </svg>
-  );
-}
 
 /** Month band on the calendar sticker, same colours as the map legend. */
 const BAND = {
