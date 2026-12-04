@@ -4,7 +4,7 @@ Run these in order in the Supabase SQL editor (**SQL Editor → New query**, pas
 
 | File | What it adds |
 | --- | --- |
-| `0001_init.sql` | Profiles, events, pending submissions, RSVPs and row-level security |
+| `0001_init.sql` | Profiles, events, RSVPs, followed topics, preferred cities, pending submissions and row-level security |
 | `0002_geocode_cache.sql` | Cache of OpenStreetMap lookups, so ingestion doesn't re-geocode |
 | `0003_url_verification.sql` | 3-strike dead-link tracking and the protected-organizer flag |
 | `0004_reviews.sql` | Reviews and ratings for past events |
