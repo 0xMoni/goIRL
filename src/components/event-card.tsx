@@ -3,6 +3,7 @@ import type { TechEvent } from "@/types/event";
 import { detectUrgency } from "@/lib/ranking";
 import {
   SOURCE_LABEL,
+  calendarDaysBetween,
   dateParts,
   isSoloFriendly,
   spanDays,
@@ -39,8 +40,16 @@ const WHEN_TONE = {
 } as const;
 
 export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgency?: boolean }) {
-  const { weekday, day, month } = dateParts(event);
+  const { weekday, day, month, time } = dateParts(event);
   const when = whenLabel(event);
+  // The line by the sticker says how soon ("Tomorrow"); the exact time
+  // lives on the stub, like a ticket.
+  const firstPart = when.split(",")[0];
+  // "Sun" next to a sticker that already says Sun says nothing; count instead.
+  const whenShort =
+    firstPart === weekday
+      ? `In ${calendarDaysBetween(new Date(), new Date(event.startsAt), event.timezone || "Asia/Kolkata")} days`
+      : firstPart;
   const bucket = whenBucket(event);
   const urgency = hideUrgency ? null : detectUrgency(event);
   const days = spanDays(event);
@@ -69,10 +78,10 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
           outline and shadow follow the notches instead of being painted on. */}
       <div
         className={`ticket-edge h-full rounded-[22px] p-px transition-colors duration-200 ${
-          isFeatured ? "bg-accent/60" : "bg-[var(--card-ring)] group-hover:bg-accent/50"
+          isFeatured ? "ticket-foil" : "bg-[var(--card-ring)] group-hover:bg-accent/50"
         }`}
       >
-      <div className="ticket-body relative isolate flex h-full flex-col overflow-hidden rounded-[21px] bg-[var(--card)] p-2">
+      <div className="ticket-body @container relative isolate flex h-full flex-col overflow-hidden rounded-[21px] bg-[var(--card)] p-2">
       {/* Poster-coloured glow under the text. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3 overflow-hidden">
         {event.coverImage ? (
@@ -140,6 +149,9 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
           )}
         </div>
 
+        {/* Holographic sheen that sweeps across on hover, like ticket foil. */}
+        <span aria-hidden className="ticket-sheen pointer-events-none absolute inset-0" />
+
         {/* "Open" affordance, shown on hover. */}
         <span
           aria-hidden
@@ -177,35 +189,16 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-current" />
               </span>
             )}
-            <span>
-              {when}
-              {days > 1 && <span className="font-medium text-[var(--muted)]"> for {days} days</span>}
-            </span>
+            <span>{whenShort}</span>
           </p>
           <h3 className="mt-3 line-clamp-2 text-[15.5px] font-bold leading-snug tracking-tight text-[var(--foreground)] transition-colors [text-wrap:balance] group-hover:text-accent">
             {event.title}
           </h3>
-          <p className="mt-1.5 flex min-w-0 items-center gap-1 text-[12.5px] text-[var(--muted)]">
-            {event.isVirtual ? <GlobeIcon /> : <PinIcon />}
-            <span className="shrink-0 font-medium text-[var(--foreground)]/75">{location}</span>
-            <span className="mx-1 shrink-0 opacity-40">/</span>
-            <span className="truncate">{event.organizer || SOURCE_LABEL[event.source]}</span>
+          <p className="mt-1 truncate text-[12.5px] text-[var(--muted)]">
+            by <span className="font-medium text-[var(--foreground)]/75">{event.organizer || SOURCE_LABEL[event.source]}</span>
           </p>
-
-          {/* Ticket stub: the tear line runs between the two notches. Its
-              height is fixed so the notches (positioned from the bottom)
-              always line up with it. */}
-          <div className="mt-auto pt-3">
-            <div className="-mx-1.5 flex h-[37px] items-start gap-1.5 overflow-hidden border-t-[1.5px] border-dashed border-[var(--border-strong)] px-1.5 pt-3">
-              <Chip
-                className={
-                  price === "Free"
-                    ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-                    : "bg-[var(--foreground)]/[0.06] text-[var(--foreground)]/75"
-                }
-              >
-                {price}
-              </Chip>
+          {(solo || vibe || (event.goingCount ?? 0) > 0) && (
+            <div className="mt-2.5 flex items-center gap-1.5 overflow-hidden">
               {solo ? (
                 <Chip className="bg-sky-500/12 text-sky-700 dark:text-sky-300">
                   <SoloIcon />
@@ -217,10 +210,30 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
                 </Chip>
               ) : null}
               {(event.goingCount ?? 0) > 0 && (
-                <Chip className="bg-accent/10 text-accent">
-                  {event.goingCount} going
-                </Chip>
+                <Chip className="bg-accent/10 text-accent">{event.goingCount} going</Chip>
               )}
+            </div>
+          )}
+
+          {/* Ticket stub: the tear line runs between the two notches. Its
+              height is fixed so the notches (positioned from the bottom,
+              --notch-y in globals.css) always line up with it. */}
+          <div className="mt-auto pt-3">
+            <div className="-mx-1.5 flex h-[60px] items-start gap-3 border-t-[1.5px] border-dashed border-[var(--border-strong)] px-1.5 pt-3">
+              <dl className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3.5">
+                <Field label="Entry">
+                  <span className={price === "Free" ? "text-emerald-600 dark:text-emerald-400" : undefined}>{price}</span>
+                </Field>
+                <Field label="Where">{location}</Field>
+                {days > 1 ? (
+                  <Field label="Runs">{days} days</Field>
+                ) : (
+                  <Field label="Doors">
+                    <span suppressHydrationWarning>{time}</span>
+                  </Field>
+                )}
+              </dl>
+              <Barcode seed={hash} />
             </div>
           </div>
         </div>
@@ -228,6 +241,44 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
       </div>
       </div>
     </Link>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[10.5px] font-medium leading-none text-[var(--muted)]">{label}</dt>
+      <dd className="mt-1.5 truncate text-[14px] font-bold leading-none tracking-tight text-[var(--foreground)] tabular-nums">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+/**
+ * A little barcode, generated from the event id so every ticket's is its
+ * own. Purely decorative.
+ */
+function Barcode({ seed }: { seed: number }) {
+  const bars: { x: number; w: number }[] = [];
+  let x = 0;
+  let n = seed || 1;
+  while (x < 40) {
+    n = (n * 1103515245 + 12345) & 0x7fffffff;
+    const w = 1 + (n % 3) * 0.75;
+    bars.push({ x, w });
+    x += w + 1 + ((n >> 8) % 2);
+  }
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 42 30"
+      className="hidden h-[30px] w-[42px] shrink-0 text-[var(--foreground)] opacity-70 @[290px]:block"
+    >
+      {bars.map((b, i) => (
+        <rect key={i} x={b.x} y={0} width={b.w} height={30} fill="currentColor" />
+      ))}
+    </svg>
   );
 }
 
@@ -239,23 +290,7 @@ const BAND = {
   later: "bg-neutral-500",
 } as const;
 
-function PinIcon() {
-  return (
-    <svg className="h-3.5 w-3.5 shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-      <circle cx="12" cy="10" r="3" />
-    </svg>
-  );
-}
 
-function GlobeIcon() {
-  return (
-    <svg className="h-3.5 w-3.5 shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" />
-    </svg>
-  );
-}
 
 function Chip({ children, className }: { children: React.ReactNode; className: string }) {
   return (
