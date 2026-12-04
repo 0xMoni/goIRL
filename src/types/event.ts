@@ -4,6 +4,7 @@ export type EventSource =
   | "mlh"
   | "unstop"
   | "meetup"
+  | "commudle"
   | "manual"
   | "user-submission";
 
@@ -60,6 +61,8 @@ export interface TechEvent {
   whyAttend?: string;
   perks?: string[];
   interestedCount?: number;
+  /** goIRL users who RSVP'd. */
+  goingCount?: number;
 
   // Connection-first fields
   vibeTags?: VibeTag[];

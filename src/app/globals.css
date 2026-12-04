@@ -18,9 +18,13 @@
 
   /* Event cards: a raised sheet, not a flat box */
   --card: #ffffff;
-  --card-ring: rgba(22, 21, 20, 0.07);
+  /* Solid, visible edge: the page background is only a shade off white. */
+  --card-ring: #ddd7e6;
   --card-shadow: 0 1px 2px rgba(22, 21, 20, 0.06), 0 10px 28px -14px rgba(22, 21, 20, 0.22);
   --card-shadow-hover: 0 2px 4px rgba(22, 21, 20, 0.06), 0 24px 44px -18px rgba(91, 33, 182, 0.38);
+  /* Ticket cards use filter: drop-shadow (follows the notches), one shadow each. */
+  --ticket-shadow: 0 8px 14px rgba(22, 21, 20, 0.1);
+  --ticket-shadow-hover: 0 16px 22px rgba(91, 33, 182, 0.22);
 }
 
 .dark {
@@ -38,9 +42,11 @@
   --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.35);
 
   --card: #17141f;
-  --card-ring: rgba(255, 255, 255, 0.08);
+  --card-ring: #2f2a3d;
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px -14px rgba(0, 0, 0, 0.9);
   --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 26px 50px -18px rgba(124, 58, 237, 0.5);
+  --ticket-shadow: 0 10px 18px rgba(0, 0, 0, 0.6);
+  --ticket-shadow-hover: 0 18px 26px rgba(124, 58, 237, 0.35);
 }
 
 @theme inline {
@@ -117,4 +123,69 @@ html {
   .poster-pin {
     animation: none;
   }
+}
+
+/* ------------------------------------------------------------------
+   Event cards as tickets: half-circle notches cut out at the tear line.
+   --notch-y is the distance from the card's bottom to the tear line.
+   The edge layer is cut with a 10px notch, the body (inset 1px) with an
+   11px one at the same centre, which leaves a 1px outline round the cut.
+   ------------------------------------------------------------------ */
+.ticket {
+  --notch-y: 76px;
+  filter: drop-shadow(var(--ticket-shadow));
+}
+.ticket:hover {
+  filter: drop-shadow(var(--ticket-shadow-hover));
+}
+.ticket-edge {
+  -webkit-mask:
+    radial-gradient(circle at 0 calc(100% - var(--notch-y)), #0000 10px, #000 10.5px),
+    radial-gradient(circle at 100% calc(100% - var(--notch-y)), #0000 10px, #000 10.5px);
+  mask:
+    radial-gradient(circle at 0 calc(100% - var(--notch-y)), #0000 10px, #000 10.5px),
+    radial-gradient(circle at 100% calc(100% - var(--notch-y)), #0000 10px, #000 10.5px);
+  /* After the shorthand, which would otherwise reset it. */
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.ticket-body {
+  -webkit-mask:
+    radial-gradient(circle at -1px calc(100% - var(--notch-y) + 1px), #0000 11px, #000 11.5px),
+    radial-gradient(circle at calc(100% + 1px) calc(100% - var(--notch-y) + 1px), #0000 11px, #000 11.5px);
+  mask:
+    radial-gradient(circle at -1px calc(100% - var(--notch-y) + 1px), #0000 11px, #000 11.5px),
+    radial-gradient(circle at calc(100% + 1px) calc(100% - var(--notch-y) + 1px), #0000 11px, #000 11.5px);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* Staff picks: iridescent foil edge. */
+.ticket-foil {
+  background: conic-gradient(from 200deg, #8b5cf6, #22d3ee, #fde68a, #f0abfc, #8b5cf6);
+}
+
+/* Holographic sweep across the poster on hover. */
+.ticket-sheen {
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.28) 45%,
+    rgba(167, 139, 250, 0.22) 50%,
+    rgba(103, 232, 249, 0.18) 54%,
+    rgba(253, 230, 138, 0.16) 58%,
+    transparent 68%
+  );
+  background-size: 250% 100%;
+  background-position: 130% 0;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: background-position 0.9s ease, opacity 0.3s ease;
+}
+.ticket:hover .ticket-sheen {
+  opacity: 1;
+  background-position: -30% 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket-sheen { display: none; }
 }

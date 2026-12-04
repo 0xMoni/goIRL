@@ -1,0 +1,45 @@
+name: Emails
+
+on:
+  schedule:
+    # 08:00 IST every day: reminders + organizer alerts; Mondays also the digest.
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print what would be sent"
+        type: boolean
+        default: true
+      force_digest:
+        description: "Send the weekly digest even if it isn't Monday"
+        type: boolean
+        default: false
+
+concurrency:
+  group: emails
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+      DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+      FORCE_DIGEST: ${{ inputs.force_digest && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Check email rules
+        run: node scripts/test-email-plan.mjs
+      - name: Send emails
+        run: node scripts/send-emails.mjs

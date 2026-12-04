@@ -44,6 +44,18 @@ jobs:
         continue-on-error: true
         run: node scripts/ingest-devfolio.mjs
 
+      - name: Ingest Unstop hackathons
+        continue-on-error: true
+        run: node scripts/ingest-unstop.mjs
+
+      - name: Ingest Meetup events
+        continue-on-error: true
+        run: node scripts/ingest-meetup.mjs
+
+      - name: Ingest Commudle events
+        continue-on-error: true
+        run: node scripts/ingest-commudle.mjs
+
       - name: Geocode events missing lat/lng
         continue-on-error: true
         run: node scripts/geocode-events.mjs
