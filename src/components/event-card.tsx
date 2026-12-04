@@ -59,7 +59,7 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
       href={`/events/${event.id}`}
       aria-label={`${event.title}, ${when}, ${location}`}
       className={`group relative flex h-full flex-col rounded-[22px] bg-[var(--card)] p-2 shadow-[var(--card-shadow)] ring-1 transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
-        isFeatured ? "ring-accent/40" : "ring-[var(--card-ring)]"
+        isFeatured ? "ring-accent/50" : "ring-[var(--card-ring)] hover:ring-accent/45"
       }`}
     >
       {/* Poster, mounted on the card with a small mat around it. */}

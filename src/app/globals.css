@@ -18,7 +18,8 @@
 
   /* Event cards: a raised sheet, not a flat box */
   --card: #ffffff;
-  --card-ring: rgba(22, 21, 20, 0.07);
+  /* Solid, visible edge: the page background is only a shade off white. */
+  --card-ring: #ddd7e6;
   --card-shadow: 0 1px 2px rgba(22, 21, 20, 0.06), 0 10px 28px -14px rgba(22, 21, 20, 0.22);
   --card-shadow-hover: 0 2px 4px rgba(22, 21, 20, 0.06), 0 24px 44px -18px rgba(91, 33, 182, 0.38);
 }
@@ -38,7 +39,7 @@
   --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.35);
 
   --card: #17141f;
-  --card-ring: rgba(255, 255, 255, 0.08);
+  --card-ring: #2f2a3d;
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px -14px rgba(0, 0, 0, 0.9);
   --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 26px 50px -18px rgba(124, 58, 237, 0.5);
 }
