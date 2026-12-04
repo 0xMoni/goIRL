@@ -1,4 +1,4 @@
-import type { TechEvent } from "@/types/event";
+import type { TechEvent, VibeTag } from "@/types/event";
 
 export type EventFilter = {
   topic?: string;
@@ -23,7 +23,7 @@ export function filterEvents(events: TechEvent[], filter: EventFilter): TechEven
     if (filter.mode === "in-person" && e.isVirtual) return false;
     if (filter.mode === "virtual" && !e.isVirtual) return false;
     if (filter.vibe && filter.vibe !== "all") {
-      if (!e.vibeTags || !e.vibeTags.includes(filter.vibe as any)) return false;
+      if (!e.vibeTags || !e.vibeTags.includes(filter.vibe as VibeTag)) return false;
     }
     if (filter.from && new Date(e.startsAt) < filter.from) return false;
     if (filter.to && new Date(e.startsAt) > filter.to) return false;

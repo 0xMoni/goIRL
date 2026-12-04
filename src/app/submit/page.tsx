@@ -67,7 +67,7 @@ export default async function SubmitPage({
     <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-12">
       <header className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-white">
-          Know an event we're missing?
+          Know an event we&apos;re missing?
         </h1>
         <p className="mt-2 text-sm text-black/60 dark:text-white/60">
           Drop the details below. We review submissions manually, so give us enough to

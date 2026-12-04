@@ -1,46 +1,27 @@
-# Apply URL Verification Migration
+# Database migrations
 
-Run this SQL in your Supabase SQL Editor:
+Run these in order in the Supabase SQL editor (**SQL Editor → New query**, paste the file, **Run**). Every file is safe to run more than once.
+
+| File | What it adds |
+| --- | --- |
+| `0001_init.sql` | Profiles, events, pending submissions, RSVPs and row-level security |
+| `0002_geocode_cache.sql` | Cache of OpenStreetMap lookups, so ingestion doesn't re-geocode |
+| `0003_url_verification.sql` | 3-strike dead-link tracking and the protected-organizer flag |
+| `0004_reviews.sql` | Reviews and ratings for past events |
+| `0005_show_up.sql` | Email preferences and private tokens on profiles, RSVP updates, followed organizers, the email log, and the `event_guest_list`, `event_going_counts` and `my_solo_crew` functions |
+
+## Check that 0005 is applied
 
 ```sql
--- From supabase/migrations/0003_url_verification.sql
-alter table public.events
-  add column if not exists url_check_failures integer not null default 0,
-  add column if not exists last_url_check timestamptz,
-  add column if not exists needs_manual_review boolean not null default false;
-
-create index if not exists events_needs_review_idx
-  on public.events (needs_manual_review)
-  where needs_manual_review = true;
-
-comment on column public.events.url_check_failures is
-  'Number of consecutive failed URL checks. Reset to 0 on success. Archive after 3+ failures.';
-
-comment on column public.events.last_url_check is
-  'Timestamp of last URL validation check';
-
-comment on column public.events.needs_manual_review is
-  'Flag for high-value events (Figma, Google, etc.) that should not auto-archive';
+select to_regclass('public.followed_organizers') as follows,
+       to_regclass('public.email_log')           as email_log,
+       to_regprocedure('public.event_going_counts(text[])') as going_counts;
 ```
 
-## What changed
+All three columns should be non-null. If any are null, run `0005_show_up.sql`.
 
-### Smart URL cleanup (3-strike rule)
-- Events now track `url_check_failures` count
-- Only archives after 3+ consecutive failures (not immediately)
-- Resets count when URL recovers
+## Notes on 0003 (URL verification)
 
-### Protected organizers whitelist
-- High-value events (Figma, Google, Meta, etc.) marked with `needs_manual_review`
-- Never auto-archive — admin must manually review
-
-### Admin "Archived" tab
-- `/admin?tab=archived` shows recently archived events (last 7 days)
-- **Restore button** to republish false positives
-- Shows failure count and protected status
-
-## Test it
-
-1. Apply migration in Supabase
-2. Visit `/admin?tab=archived`
-3. Restore any Figma/design events that were wrongly archived
+- Events only get archived after 3 consecutive failed link checks; the count resets when the link recovers.
+- High-value organizers (Figma, Google, Meta, …) are flagged `needs_manual_review` and never auto-archived.
+- `/admin?tab=archived` lists events archived in the last 7 days, with a **Restore** button for false positives.
