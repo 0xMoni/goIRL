@@ -62,10 +62,17 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
     <Link
       href={`/events/${event.id}`}
       aria-label={`${event.title}, ${when}, ${location}`}
-      className={`group relative isolate flex h-full flex-col overflow-hidden rounded-[22px] bg-[var(--card)] p-2 shadow-[var(--card-shadow)] ring-1 transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
-        isFeatured ? "ring-accent/50" : "ring-[var(--card-ring)] hover:ring-accent/45"
-      }`}
+      className="ticket group relative block h-full rounded-[22px] transition-[transform,filter] duration-200 ease-out hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
+      {/* A ticket: the edge and the body are both cut with notches at the
+          tear line (see .ticket-edge / .ticket-body in globals.css), so the
+          outline and shadow follow the notches instead of being painted on. */}
+      <div
+        className={`ticket-edge h-full rounded-[22px] p-px transition-colors duration-200 ${
+          isFeatured ? "bg-accent/60" : "bg-[var(--card-ring)] group-hover:bg-accent/50"
+        }`}
+      >
+      <div className="ticket-body relative isolate flex h-full flex-col overflow-hidden rounded-[21px] bg-[var(--card)] p-2">
       {/* Poster-coloured glow under the text. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3 overflow-hidden">
         {event.coverImage ? (
@@ -185,9 +192,11 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
             <span className="truncate">{event.organizer || SOURCE_LABEL[event.source]}</span>
           </p>
 
-          {/* Ticket-stub footer. */}
+          {/* Ticket stub: the tear line runs between the two notches. Its
+              height is fixed so the notches (positioned from the bottom)
+              always line up with it. */}
           <div className="mt-auto pt-3">
-            <div className="flex items-center gap-1.5 overflow-hidden border-t border-dashed border-[var(--border-strong)] pt-3">
+            <div className="-mx-1.5 flex h-[37px] items-start gap-1.5 overflow-hidden border-t-[1.5px] border-dashed border-[var(--border-strong)] px-1.5 pt-3">
               <Chip
                 className={
                   price === "Free"
@@ -215,6 +224,8 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
             </div>
           </div>
         </div>
+      </div>
+      </div>
       </div>
     </Link>
   );

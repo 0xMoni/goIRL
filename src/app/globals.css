@@ -22,6 +22,9 @@
   --card-ring: #ddd7e6;
   --card-shadow: 0 1px 2px rgba(22, 21, 20, 0.06), 0 10px 28px -14px rgba(22, 21, 20, 0.22);
   --card-shadow-hover: 0 2px 4px rgba(22, 21, 20, 0.06), 0 24px 44px -18px rgba(91, 33, 182, 0.38);
+  /* Ticket cards use filter: drop-shadow (follows the notches), one shadow each. */
+  --ticket-shadow: 0 8px 14px rgba(22, 21, 20, 0.1);
+  --ticket-shadow-hover: 0 16px 22px rgba(91, 33, 182, 0.22);
 }
 
 .dark {
@@ -42,6 +45,8 @@
   --card-ring: #2f2a3d;
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px -14px rgba(0, 0, 0, 0.9);
   --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 26px 50px -18px rgba(124, 58, 237, 0.5);
+  --ticket-shadow: 0 10px 18px rgba(0, 0, 0, 0.6);
+  --ticket-shadow-hover: 0 18px 26px rgba(124, 58, 237, 0.35);
 }
 
 @theme inline {
@@ -118,4 +123,39 @@ html {
   .poster-pin {
     animation: none;
   }
+}
+
+/* ------------------------------------------------------------------
+   Event cards as tickets: half-circle notches cut out at the tear line.
+   --notch-y is the distance from the card's bottom to the tear line.
+   The edge layer is cut with a 10px notch, the body (inset 1px) with an
+   11px one at the same centre, which leaves a 1px outline round the cut.
+   ------------------------------------------------------------------ */
+.ticket {
+  --notch-y: 53px;
+  filter: drop-shadow(var(--ticket-shadow));
+}
+.ticket:hover {
+  filter: drop-shadow(var(--ticket-shadow-hover));
+}
+.ticket-edge {
+  -webkit-mask:
+    radial-gradient(circle at 0 calc(100% - var(--notch-y)), #0000 10px, #000 10.5px),
+    radial-gradient(circle at 100% calc(100% - var(--notch-y)), #0000 10px, #000 10.5px);
+  mask:
+    radial-gradient(circle at 0 calc(100% - var(--notch-y)), #0000 10px, #000 10.5px),
+    radial-gradient(circle at 100% calc(100% - var(--notch-y)), #0000 10px, #000 10.5px);
+  /* After the shorthand, which would otherwise reset it. */
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.ticket-body {
+  -webkit-mask:
+    radial-gradient(circle at -1px calc(100% - var(--notch-y) + 1px), #0000 11px, #000 11.5px),
+    radial-gradient(circle at calc(100% + 1px) calc(100% - var(--notch-y) + 1px), #0000 11px, #000 11.5px);
+  mask:
+    radial-gradient(circle at -1px calc(100% - var(--notch-y) + 1px), #0000 11px, #000 11.5px),
+    radial-gradient(circle at calc(100% + 1px) calc(100% - var(--notch-y) + 1px), #0000 11px, #000 11.5px);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
