@@ -94,6 +94,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   mlh: "MLH",
   unstop: "Unstop",
   meetup: "Meetup",
+  commudle: "Commudle",
   manual: "goIRL",
   "user-submission": "Community",
 };

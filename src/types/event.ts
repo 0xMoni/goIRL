@@ -4,6 +4,7 @@ export type EventSource =
   | "mlh"
   | "unstop"
   | "meetup"
+  | "commudle"
   | "manual"
   | "user-submission";
 

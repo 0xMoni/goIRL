@@ -70,7 +70,7 @@ export default async function LandingPage() {
             <p className="mt-8 max-w-sm text-sm leading-relaxed text-[var(--muted)]">
               <span className="font-semibold text-[var(--foreground)]">{upcoming.length}</span> upcoming
               events in <span className="font-semibold text-[var(--foreground)]">{cityCounts.size}</span>{" "}
-              cities, pulled from Lu.ma, Devfolio and MLH every 6 hours.
+              cities, pulled from Lu.ma, Meetup, Devfolio, Unstop, MLH and Commudle every 6 hours.
             </p>
           </div>
 
