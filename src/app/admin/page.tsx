@@ -39,6 +39,29 @@ type PendingRow = {
   reviewed_at: string | null;
 };
 
+type ArchivedRow = {
+  id: string;
+  title: string;
+  description: string;
+  why_attend: string | null;
+  starts_at: string;
+  updated_at: string;
+  city: string | null;
+  is_virtual: boolean;
+  register_url: string;
+  organizer: string;
+  topics: string[] | null;
+  url_check_failures: number;
+  needs_manual_review: boolean;
+};
+
+const ARCHIVE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+// Kept outside the component so render stays pure (react-hooks/purity).
+function archiveCutoffIso() {
+  return new Date(Date.now() - ARCHIVE_WINDOW_MS).toISOString();
+}
+
 export default async function AdminPage({
   searchParams,
 }: {
@@ -53,19 +76,21 @@ export default async function AdminPage({
 
   const admin = createSupabaseAdminClient();
 
-  let data: any[];
-  let error: any;
+  const sevenDaysAgo = archiveCutoffIso();
+  let pendingRows: PendingRow[] = [];
+  let archivedRows: ArchivedRow[] = [];
+  let error: { message: string } | null;
 
   if (tab === "archived") {
     // Show recently archived events (last 7 days)
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const result = await admin
       .from("events")
       .select("*")
       .eq("status", "archived")
       .gte("updated_at", sevenDaysAgo)
-      .order("updated_at", { ascending: false });
-    data = result.data ?? [];
+      .order("updated_at", { ascending: false })
+      .returns<ArchivedRow[]>();
+    archivedRows = result.data ?? [];
     error = result.error;
   } else {
     // Show pending submissions
@@ -73,8 +98,9 @@ export default async function AdminPage({
       .from("pending_events")
       .select("*")
       .eq("status", tab)
-      .order("created_at", { ascending: false });
-    data = result.data ?? [];
+      .order("created_at", { ascending: false })
+      .returns<PendingRow[]>();
+    pendingRows = result.data ?? [];
     error = result.error;
   }
 
@@ -86,7 +112,7 @@ export default async function AdminPage({
     );
   }
 
-  const rows = data;
+  const rowCount = tab === "archived" ? archivedRows.length : pendingRows.length;
 
   const counts = await Promise.all(
     (["pending", "approved", "rejected"] as const).map(async (s) => {
@@ -99,7 +125,6 @@ export default async function AdminPage({
   );
 
   // Count archived events (last 7 days)
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const { count: archivedCount } = await admin
     .from("events")
     .select("*", { count: "exact", head: true })
@@ -143,19 +168,15 @@ export default async function AdminPage({
         ))}
       </div>
 
-      {rows.length === 0 ? (
+      {rowCount === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--border)] p-12 text-center text-sm text-[var(--muted)]">
           {tab === "archived" ? "No recently archived events (last 7 days)." : `No ${tab} submissions.`}
         </div>
       ) : (
         <ul className="flex flex-col gap-4">
-          {rows.map((r) => (
-            tab === "archived" ? (
-              <ArchivedEventCard key={r.id} event={r} />
-            ) : (
-              <SubmissionCard key={r.id} row={r} tab={tab} />
-            )
-          ))}
+          {tab === "archived"
+            ? archivedRows.map((r) => <ArchivedEventCard key={r.id} event={r} />)
+            : pendingRows.map((r) => <SubmissionCard key={r.id} row={r} tab={tab} />)}
         </ul>
       )}
     </main>
@@ -258,7 +279,7 @@ function SubmissionCard({ row, tab }: { row: PendingRow; tab: Tab }) {
   );
 }
 
-function ArchivedEventCard({ event }: { event: any }) {
+function ArchivedEventCard({ event }: { event: ArchivedRow }) {
   const start = new Date(event.starts_at).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
     dateStyle: "medium",
@@ -287,7 +308,7 @@ function ArchivedEventCard({ event }: { event: any }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
-          {(event.topics || []).map((t: string) => (
+          {(event.topics || []).map((t) => (
             <span
               key={t}
               className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]"

@@ -1,19 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+
+// The <html> "dark" class is the source of truth; re-render when it changes.
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+
+const getIsDark = () => document.documentElement.classList.contains("dark");
+// On the server (and during hydration) the theme is unknown: render a placeholder.
+const getServerIsDark = () => null;
 
 export function ThemeToggle() {
-  const [mounted, setMounted] = useState(false);
-  const [isDark, setIsDark] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setIsDark(document.documentElement.classList.contains("dark"));
-  }, []);
+  const isDarkOrNull = useSyncExternalStore(subscribe, getIsDark, getServerIsDark);
+  const mounted = isDarkOrNull !== null;
+  const isDark = isDarkOrNull === true;
 
   function toggle() {
     const next = !isDark;
-    setIsDark(next);
     const html = document.documentElement;
     html.classList.toggle("dark", next);
     document.cookie = `ite_theme=${next ? "dark" : "light"}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`;
