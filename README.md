@@ -6,16 +6,16 @@ Tech events in India worth showing up to — hackathons, meetups, workshops wher
 
 ## Features
 
-- 🎯 **Curated events** — Hackathons, meetups, and workshops across India
-- 🔐 **Auth & RSVPs** — Supabase authentication with magic links, save events you're attending
-- 🗺️ **3D map view** — MapLibre GL with venue markers and city navigation
-- ✨ **Smart filtering** — By city, topic, price, vibe tags, and urgency signals
-- 📱 **Mobile-first** — Responsive design with dark mode
-- 🤖 **Auto-ingestion** — Daily cron job pulls events from MLH, Lu.ma, Devfolio
-- 👨‍💼 **Admin moderation** — Review and approve user-submitted events
-- 🎨 **Dynamic covers** — Real event images with gradient fallbacks for missing covers
-- 📅 **Calendar export** — Add events to Google Calendar (.ics)
-- 🔗 **Share** — WhatsApp and Twitter share buttons
+- **Curated events** — Hackathons, meetups, and workshops across India
+- **Auth & RSVPs** — Supabase authentication with magic links, save events you're attending
+- **3D map view** — MapLibre GL with venue markers and city navigation
+- **Smart filtering** — By city, topic, price, vibe tags, and urgency signals
+- **Mobile-first** — Responsive design with dark mode
+- **Auto-ingestion** — Daily cron job pulls events from MLH, Lu.ma, Devfolio
+- **Admin moderation** — Review and approve user-submitted events
+- **Dynamic covers** — Real event images with gradient fallbacks for missing covers
+- **Calendar export** — Add events to Google Calendar (.ics)
+- **Share** — WhatsApp and Twitter share buttons
 
 ## Getting started
 
