@@ -12,7 +12,8 @@ import { VibeChip } from "@/components/vibe-chip";
 import { AudienceLine } from "@/components/comfort-signal";
 import { detectUrgency, urgencyLabel, formatPrice } from "@/lib/ranking";
 import { getSession } from "@/lib/auth";
-import { toggleRsvpAction } from "@/lib/auth-actions";
+import { toggleRsvpAction, toggleFollowOrganizerAction } from "@/lib/auth-actions";
+import { GuestList } from "@/components/guest-list";
 import { VenueMap } from "@/components/venue-map";
 import { EventReviews } from "@/components/event-reviews";
 import { ReviewForm } from "@/components/review-form";
@@ -41,6 +42,9 @@ export default async function EventPage({ params }: { params: Params }) {
 
   const session = await getSession();
   const isGoing = session?.rsvps.includes(event.id) ?? false;
+  const isSolo = session?.soloRsvps.includes(event.id) ?? false;
+  const followsOrganizer = session?.followedOrganizers.includes(event.organizer) ?? false;
+  const isPast = new Date(event.endsAt) < new Date();
 
   // Fetch user's existing review for this event
   let existingReview: { rating: number; comment: string | null } | null = null;
@@ -218,6 +222,16 @@ export default async function EventPage({ params }: { params: Params }) {
               {isGoing ? "✓ You're going" : session ? "I'm going" : "Sign in to save"}
             </SubmitButton>
           </form>
+        </div>
+
+        <div className="mt-6">
+          <GuestList
+            eventId={event.id}
+            isPast={isPast}
+            isGoing={isGoing}
+            isSolo={isSolo}
+            signedIn={!!session}
+          />
         </div>
 
         {/* Why attend — hero callout */}
@@ -422,6 +436,23 @@ export default async function EventPage({ params }: { params: Params }) {
               <p className="mt-1 text-xs text-[var(--muted)]">
                 Via {event.organizer}
               </p>
+              <form action={toggleFollowOrganizerAction} className="mt-3">
+                <input type="hidden" name="organizer" value={event.organizer} />
+                <input type="hidden" name="redirectTo" value={`/events/${event.id}`} />
+                <SubmitButton
+                  pendingLabel={followsOrganizer ? "Updating…" : "Following…"}
+                  className={`w-full rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors ${
+                    followsOrganizer
+                      ? "bg-accent/10 text-accent ring-1 ring-accent/30 hover:bg-accent/15"
+                      : "ring-1 ring-[var(--border-strong)] text-[var(--foreground)]/80 hover:bg-[var(--foreground)]/[0.04]"
+                  }`}
+                >
+                  {followsOrganizer ? `Following ${event.organizer}` : `Follow ${event.organizer}`}
+                </SubmitButton>
+              </form>
+              <p className="mt-2 text-[11.5px] leading-snug text-[var(--muted)]">
+                Get an email when they post a new event.
+              </p>
             </div>
 
             {/* Calendar card */}
@@ -511,7 +542,7 @@ export default async function EventPage({ params }: { params: Params }) {
         )}
 
         {/* Reviews - only for past events */}
-        {new Date(event.endsAt) < new Date() && (
+        {isPast && (
           <div className="mt-12 border-t border-[var(--border)] pt-8">
             <h2 className="mb-5 text-xl font-bold tracking-tight text-[var(--foreground)]">
               Reviews

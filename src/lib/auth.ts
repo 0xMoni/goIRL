@@ -9,7 +9,18 @@ export type Session = {
   name: string;
   followedTopics: string[];
   rsvps: string[];
+  /** RSVPs where the user said they're going alone. */
+  soloRsvps: string[];
   preferredCities: string[];
+  followedOrganizers: string[];
+  prefs: {
+    showOnGuestList: boolean;
+    emailReminders: boolean;
+    weeklyDigest: boolean;
+    organizerAlerts: boolean;
+  };
+  /** Secret for the subscribable calendar feed (null until migration 0005 runs). */
+  calendarToken: string | null;
   createdAt: string;
   isAdmin: boolean;
 };
@@ -43,12 +54,16 @@ export const getSession = cache(async (): Promise<Session | null> => {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [profileRes, topicsRes, citiesRes, rsvpsRes] = await Promise.all([
-    supabase.from("profiles").select("name, email, created_at").eq("id", user.id).maybeSingle(),
+  // select("*") rather than named columns so the app keeps working if a
+  // newer migration hasn't been applied yet.
+  const [profileRes, topicsRes, citiesRes, rsvpsRes, organizersRes] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase.from("followed_topics").select("topic").eq("user_id", user.id),
     supabase.from("preferred_cities").select("city").eq("user_id", user.id),
-    supabase.from("rsvps").select("event_id").eq("user_id", user.id),
+    supabase.from("rsvps").select("*").eq("user_id", user.id),
+    supabase.from("followed_organizers").select("organizer").eq("user_id", user.id),
   ]);
+  const rsvpRows = (rsvpsRes.data ?? []) as { event_id: string; going_solo?: boolean }[];
 
   const profile = profileRes.data;
   const name =
@@ -62,8 +77,17 @@ export const getSession = cache(async (): Promise<Session | null> => {
     email,
     name,
     followedTopics: (topicsRes.data ?? []).map((r) => r.topic),
-    rsvps: (rsvpsRes.data ?? []).map((r) => r.event_id),
+    rsvps: rsvpRows.map((r) => r.event_id),
+    soloRsvps: rsvpRows.filter((r) => r.going_solo).map((r) => r.event_id),
     preferredCities: (citiesRes.data ?? []).map((r) => r.city),
+    followedOrganizers: (organizersRes.data ?? []).map((r) => r.organizer),
+    prefs: {
+      showOnGuestList: profile?.show_on_guest_list ?? true,
+      emailReminders: profile?.email_reminders ?? true,
+      weeklyDigest: profile?.weekly_digest ?? true,
+      organizerAlerts: profile?.organizer_alerts ?? true,
+    },
+    calendarToken: profile?.calendar_token ?? null,
     createdAt: profile?.created_at ?? user.created_at ?? new Date().toISOString(),
     isAdmin: isEmailAdmin(email),
   };

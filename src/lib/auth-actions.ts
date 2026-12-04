@@ -111,6 +111,85 @@ export async function toggleRsvpAction(formData: FormData) {
   revalidatePath("/profile");
 }
 
+/** Flip "I'm going alone" on an existing RSVP (creating the RSVP if needed). */
+export async function toggleSoloAction(formData: FormData) {
+  const eventId = String(formData.get("eventId") ?? "");
+  const session = await getSession();
+  if (!session) redirect(`/login?next=${encodeURIComponent(`/events/${eventId}`)}`);
+  if (!eventId) return;
+
+  const supabase = await createSupabaseServerClient();
+  const goingSolo = !session.soloRsvps.includes(eventId);
+  if (session.rsvps.includes(eventId)) {
+    await supabase
+      .from("rsvps")
+      .update({ going_solo: goingSolo })
+      .eq("user_id", session.userId)
+      .eq("event_id", eventId);
+  } else {
+    await supabase
+      .from("rsvps")
+      .insert({ user_id: session.userId, event_id: eventId, going_solo: true });
+  }
+  revalidatePath(`/events/${eventId}`);
+  revalidatePath("/profile");
+}
+
+export async function toggleFollowOrganizerAction(formData: FormData) {
+  const organizer = String(formData.get("organizer") ?? "").trim();
+  const back = safeNext(String(formData.get("redirectTo") ?? ""), "/profile");
+  const session = await getSession();
+  if (!session) redirect(`/login?next=${encodeURIComponent(back)}`);
+  if (!organizer) return;
+
+  const supabase = await createSupabaseServerClient();
+  if (session.followedOrganizers.includes(organizer)) {
+    await supabase
+      .from("followed_organizers")
+      .delete()
+      .eq("user_id", session.userId)
+      .eq("organizer", organizer);
+  } else {
+    await supabase
+      .from("followed_organizers")
+      .insert({ user_id: session.userId, organizer });
+  }
+  revalidatePath(back);
+  revalidatePath("/profile");
+}
+
+const PREF_COLUMNS = {
+  showOnGuestList: "show_on_guest_list",
+  emailReminders: "email_reminders",
+  weeklyDigest: "weekly_digest",
+  organizerAlerts: "organizer_alerts",
+} as const;
+
+export async function togglePrefAction(formData: FormData) {
+  const key = String(formData.get("pref") ?? "") as keyof typeof PREF_COLUMNS;
+  const session = await getSession();
+  if (!session || !(key in PREF_COLUMNS)) return;
+
+  const supabase = await createSupabaseServerClient();
+  await supabase
+    .from("profiles")
+    .update({ [PREF_COLUMNS[key]]: !session.prefs[key] })
+    .eq("id", session.userId);
+  revalidatePath("/profile");
+}
+
+/** New calendar link; the old one stops working. */
+export async function resetCalendarLinkAction() {
+  const session = await getSession();
+  if (!session) return;
+  const supabase = await createSupabaseServerClient();
+  await supabase
+    .from("profiles")
+    .update({ calendar_token: crypto.randomUUID() })
+    .eq("id", session.userId);
+  revalidatePath("/profile");
+}
+
 export async function saveProfileAction(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   const session = await getSession();

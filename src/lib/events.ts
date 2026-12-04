@@ -7,7 +7,7 @@ import { filterEvents, sortByStart, type EventFilter } from "@/lib/event-utils";
 export { filterEvents, sortByStart, formatEventDateRange, getRelativeTimeLabel } from "@/lib/event-utils";
 export type { EventFilter } from "@/lib/event-utils";
 
-type EventRow = {
+export type EventRow = {
   id: string;
   title: string;
   description: string;
@@ -41,7 +41,7 @@ type EventRow = {
   venue: string | null;
 };
 
-function rowToEvent(row: EventRow): TechEvent {
+export function rowToEvent(row: EventRow): TechEvent {
   return {
     id: row.id,
     title: row.title,
@@ -92,7 +92,19 @@ async function fetchEvents(when: "upcoming" | "past" | "all"): Promise<TechEvent
     console.error(`fetchEvents(${when}):`, error);
     return [];
   }
-  return (data ?? []).map((r) => rowToEvent(r as EventRow));
+  const events = (data ?? []).map((r) => rowToEvent(r as EventRow));
+  if (when !== "upcoming" || events.length === 0) return events;
+
+  // goIRL RSVP counts for the "N going" chip. Missing function (migration
+  // not applied yet) just means no chips.
+  const { data: counts } = await supabase.rpc("event_going_counts", {
+    p_event_ids: events.map((e) => e.id),
+  });
+  const byId = new Map(
+    ((counts ?? []) as { event_id: string; total: number }[]).map((c) => [c.event_id, Number(c.total)]),
+  );
+  for (const e of events) e.goingCount = byId.get(e.id) ?? 0;
+  return events;
 }
 
 export const getAllEvents = cache(() => fetchEvents("all"));

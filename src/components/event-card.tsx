@@ -161,6 +161,11 @@ export function EventCard({ event, hideUrgency }: { event: TechEvent; hideUrgenc
                 {VIBE_LABELS[vibe]}
               </Chip>
             ) : null}
+            {(event.goingCount ?? 0) > 0 && (
+              <Chip className="bg-accent/10 text-accent">
+                {event.goingCount} going
+              </Chip>
+            )}
           </div>
         </div>
       </div>
